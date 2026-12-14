@@ -146,21 +146,29 @@ export function CtaBand() {
 
 /* ───────── Contact ───────── */
 export function Contact() {
-  const [sending, setSending] = useState(false)
+  // No backend needed: the enquiry opens in WhatsApp to the gym's number with the details typed in.
+  const GOALS: Record<string, string> = { strength: "Build strength & muscle", fatloss: "Lose fat", fitness: "General fitness", pt: "Personal training" }
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const form = e.currentTarget
-    const phone = String(new FormData(form).get("phone") ?? "")
-    if (!/^[6-9]\d{9}$/.test(phone.replace(/\D/g, "").slice(-10))) {
+    const data = new FormData(e.currentTarget)
+    const name = String(data.get("name") ?? "").trim()
+    const phone = String(data.get("phone") ?? "").replace(/\D/g, "").slice(-10)
+    if (!/^[6-9]\d{9}$/.test(phone)) {
       toast.error("Please enter a valid 10-digit mobile number")
       return
     }
-    setSending(true)
-    setTimeout(() => {
-      setSending(false)
-      form.reset()
-      toast.success("Thanks! Our team will WhatsApp you within the hour.")
-    }, 900)
+    const goal = GOALS[String(data.get("goal") ?? "")] ?? "General fitness"
+    const note = String(data.get("message") ?? "").trim()
+    const text = [
+      `Hi! I'd like to book a free visit at ${brand.fullName}.`,
+      `Name: ${name}`,
+      `Mobile: ${phone.slice(0, 5)} ${phone.slice(5)}`,
+      `Goal: ${goal}`,
+      note && `Note: ${note}`,
+    ].filter(Boolean).join("\n")
+    const url = whatsappLink(text)
+    if (!window.open(url, "_blank", "noopener")) window.location.href = url // popup blocked → same tab
+    toast.success("WhatsApp is opening — just tap send.")
   }
   const info = [
     { icon: MapPin, label: "Visit", value: brand.address, href: `https://maps.google.com/?q=${encodeURIComponent(brand.address)}` },
@@ -201,7 +209,7 @@ export function Contact() {
       <Reveal delay={0.1}>
         <form onSubmit={onSubmit} className="rounded-2xl border border-border bg-card p-6 sm:p-8 luxe:rounded-sm">
           <h3 className="headline text-3xl">Book a free visit</h3>
-          <p className="mt-1 text-sm text-muted-foreground">We reply on WhatsApp — usually within an hour.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Fill this in and tap the button. WhatsApp opens with your details ready to send to {brand.owner.name}.</p>
           <div className="mt-7 grid gap-5 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="c-name">Full name</Label>
@@ -228,8 +236,8 @@ export function Contact() {
               <Textarea id="c-msg" name="message" rows={3} placeholder="Injuries, preferred timings…" />
             </div>
           </div>
-          <Button type="submit" disabled={sending} className="mt-7 h-12 w-full text-base font-semibold">
-            {sending ? "Sending…" : "Request a call back"}
+          <Button type="submit" className="mt-7 h-12 w-full bg-[#25D366] text-base font-semibold text-white hover:bg-[#1ebe5b]">
+            <WhatsAppIcon /> Send on WhatsApp
           </Button>
         </form>
       </Reveal>
