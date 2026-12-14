@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react"
-import { Route, Routes, useLocation } from "react-router-dom"
+import { Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { OwnerShell } from "@/components/app/OwnerShell"
 import { RequireRole } from "@/components/app/RequireRole"
 import Landing from "@/pages/Landing"
@@ -11,7 +11,6 @@ const Dashboard = lazy(() => import("@/pages/owner/Dashboard"))
 const Members = lazy(() => import("@/pages/owner/Members"))
 const Payments = lazy(() => import("@/pages/owner/Payments"))
 const Plans = lazy(() => import("@/pages/owner/Plans"))
-const Notifications = lazy(() => import("@/pages/owner/Notifications"))
 const Settings = lazy(() => import("@/pages/owner/Settings"))
 const MemberPortal = lazy(() => import("@/pages/member/MemberPortal"))
 
@@ -36,7 +35,8 @@ export default function App() {
             <Route path="members" element={<Members />} />
             <Route path="payments" element={<Payments />} />
             <Route path="plans" element={<Plans />} />
-            <Route path="notifications" element={<Notifications />} />
+            {/* WhatsApp page hidden until the feature is built; old links go to the dashboard */}
+            <Route path="notifications" element={<Navigate to="/owner" replace />} />
             <Route path="settings" element={<Settings />} />
           </Route>
           <Route path="/member" element={<RequireRole role="member"><MemberPortal /></RequireRole>} />

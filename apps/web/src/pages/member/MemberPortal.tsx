@@ -1,5 +1,3 @@
-import { FirebaseError } from "firebase/app"
-import { GoogleAuthProvider, linkWithPopup } from "firebase/auth"
 import { AlertTriangle, ArrowLeft, CalendarDays, Clock3, Loader2, LogOut, Receipt, Upload } from "lucide-react"
 import { motion } from "motion/react"
 import { useEffect, useState } from "react"
@@ -21,7 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ApiError } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import { daysBetween, fmtDate } from "@/lib/dates"
-import { firebaseAuth } from "@/lib/firebase"
 import { initials, inr } from "@/lib/format"
 import { useMyMembership, useMyPayments, useUpdateProfile } from "@/lib/queries"
 import { PaymentLine, ProofToggle } from "@/components/app/PaymentBits"
@@ -45,7 +42,7 @@ const toWa = (e164?: string | null) => e164?.replace(/\D/g, "")
 
 export default function MemberPortal() {
   const { data, isLoading, error, refetch } = useMyMembership()
-  const { me, signOut, firebaseUser, gymFor } = useAuth()
+  const { me, signOut, gymFor } = useAuth()
   const nav = useNavigate()
   const [paying, setPaying] = useState(false)
   const { data: myPayments } = useMyPayments()
@@ -160,7 +157,7 @@ export default function MemberPortal() {
           )}
         </TabsContent>
         <TabsContent value="profile" className="mt-4">
-          <Profile name={m.name} email={m.email} optIn={m.whatsappOptIn} phone={m.phone} googleLinked={!!firebaseUser?.providerData.some((p) => p.providerId === "google.com")} meEmail={me?.user?.email ?? null} />
+          <Profile name={m.name} email={m.email} optIn={m.whatsappOptIn} phone={m.phone} signedInAs={me?.user?.email ?? null} />
         </TabsContent>
       </Tabs>
     </PortalShell>
@@ -181,35 +178,20 @@ function PortalShell({ children, right }: { children: React.ReactNode; right?: R
   )
 }
 
-function Profile({ name, email, optIn, phone, googleLinked, meEmail }: { name: string; email: string | null; optIn: boolean; phone: string; googleLinked: boolean; meEmail: string | null }) {
+function Profile({ name, email, optIn, phone, signedInAs }: { name: string; email: string | null; optIn: boolean; phone: string; signedInAs: string | null }) {
   const update = useUpdateProfile()
   const [n, setN] = useState(name)
   const [e, setE] = useState(email ?? "")
-  const [linking, setLinking] = useState(false)
-  const [linked, setLinked] = useState(googleLinked)
   useEffect(() => { setN(name); setE(email ?? "") }, [name, email])
 
   const save = async (patch: { name?: string; email?: string | null; whatsappOptIn?: boolean }, msg: string) => {
     try { await update.mutateAsync(patch); toast.success(msg) } catch (err) { toast.error(err instanceof ApiError ? err.message : "Couldn't save") }
   }
-  const linkGoogle = async () => {
-    setLinking(true)
-    try {
-      await linkWithPopup(firebaseAuth().currentUser!, new GoogleAuthProvider())
-      setLinked(true)
-      toast.success("Google linked — you can now sign in with Google too")
-    } catch (err) {
-      const code = err instanceof FirebaseError ? err.code : ""
-      toast.error(code === "auth/credential-already-in-use" ? "That Google account is already used by another login." : code === "auth/provider-already-linked" ? "Google is already linked." : "Couldn't link Google")
-    } finally {
-      setLinking(false)
-    }
-  }
 
   return (
     <div className="grid gap-4 rounded-2xl border border-border bg-card p-5 luxe:rounded-sm">
       <div className="grid gap-2"><Label htmlFor="mp-n">Name</Label><Input id="mp-n" className="h-11" value={n} onChange={(ev) => setN(ev.target.value)} /></div>
-      <div className="grid gap-2"><Label>Mobile (verified)</Label><Input className="h-11" value={displayPhone(phone)} disabled /></div>
+      <div className="grid gap-2"><Label>Mobile <span className="font-normal text-muted-foreground">(ask the gym to change it)</span></Label><Input className="h-11" value={displayPhone(phone)} disabled /></div>
       <div className="grid gap-2"><Label htmlFor="mp-e">Email</Label><Input id="mp-e" type="email" className="h-11" value={e} onChange={(ev) => setE(ev.target.value)} placeholder="Add an email" /></div>
       <Button className="w-fit" disabled={update.isPending || n.trim().length < 2} onClick={() => save({ name: n.trim(), email: e.trim() || null }, "Profile saved")}>
         {update.isPending && <Loader2 className="animate-spin" />} Save
@@ -218,10 +200,7 @@ function Profile({ name, email, optIn, phone, googleLinked, meEmail }: { name: s
         <div><p className="text-sm font-medium">WhatsApp reminders</p><p className="text-xs text-muted-foreground">Expiry reminders and payment updates</p></div>
         <Switch checked={optIn} disabled={update.isPending} onCheckedChange={(c) => save({ whatsappOptIn: c }, c ? "WhatsApp reminders on" : "WhatsApp reminders off")} aria-label="WhatsApp reminders" />
       </div>
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 luxe:rounded-sm">
-        <div><p className="text-sm font-medium">Google sign-in</p><p className="text-xs text-muted-foreground">{linked ? `Linked${meEmail ? ` · ${meEmail}` : ""}` : "Link Google to sign in without OTP"}</p></div>
-        {linked ? <span className="text-xs font-medium text-success">Linked ✓</span> : <Button size="sm" variant="outline" disabled={linking} onClick={linkGoogle}>{linking && <Loader2 className="animate-spin" />} Link Google</Button>}
-      </div>
+      {signedInAs && <p className="text-xs text-muted-foreground">Signed in with Google · {signedInAs}</p>}
     </div>
   )
 }

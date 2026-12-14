@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, CreditCard, LayoutDashboard, LogOut, MoreHorizontal, Settings, Tags, Users } from "lucide-react"
+import { CalendarClock, CreditCard, LayoutDashboard, LogOut, MoreHorizontal, Settings, Tags, Users } from "lucide-react"
 import { motion } from "motion/react"
 import { useState } from "react"
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
@@ -12,13 +12,14 @@ import { initials } from "@/lib/format"
 import { useGym } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
-const NAV = [
+type NavEntry = { to: string; label: string; icon: typeof Users; end?: boolean; badge?: "preview" }
+const NAV: NavEntry[] = [
   { to: "/owner", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/owner/members", label: "Members", icon: Users },
   { to: "/owner/payments", label: "Payments", icon: CreditCard },
   { to: "/owner/members?expiry=7d&sort=expiry", label: "Expiry tracker", icon: CalendarClock },
   { to: "/owner/plans", label: "Plans", icon: Tags },
-  { to: "/owner/notifications", label: "WhatsApp", icon: Bell, badge: "preview" as const },
+  // WhatsApp reminders: on hold until after the one-month trial (page kept in pages/owner/Notifications.tsx).
   { to: "/owner/settings", label: "Settings", icon: Settings },
 ]
 // Bottom tab bar on phones: the 4 most-used screens + "More"
