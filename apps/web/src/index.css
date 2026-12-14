@@ -1,0 +1,243 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/anton";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/cormorant-garamond";
+@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+
+@custom-variant dark (&:is(.dark *));
+/* Theme-scoped variants: bold:… and luxe:… */
+@custom-variant bold (&:where([data-theme="bold"] *));
+@custom-variant luxe (&:where([data-theme="luxe"] *));
+
+@theme inline {
+  --font-sans: var(--theme-font-body);
+  --font-heading: var(--theme-font-display);
+  --font-display: var(--theme-font-display);
+  --color-gold: var(--gold);
+  --color-flame: var(--flame);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --animate-marquee: marquee 38s linear infinite;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+/* ───────────── THEME 1: ALPHA (logo colours: gunmetal black, metallic gold, red) ───────────── */
+:root,
+[data-theme="bold"] {
+  --theme-font-display: "Anton", "Impact", sans-serif;
+  --theme-font-body: "Inter Variable", system-ui, sans-serif;
+  --display-transform: uppercase;
+  --display-tracking: 0.01em;
+  --display-weight: 400;
+  --eyebrow-tracking: 0.28em;
+
+  --background: oklch(0.16 0.012 260);       /* logo backdrop #11141a */
+  --foreground: oklch(0.96 0.01 85);
+  --card: oklch(0.2 0.014 260);
+  --card-foreground: oklch(0.96 0.01 85);
+  --popover: oklch(0.21 0.014 260);
+  --popover-foreground: oklch(0.96 0.01 85);
+  --primary: oklch(0.83 0.155 84);           /* metallic gold */
+  --primary-foreground: oklch(0.17 0.02 60);
+  --secondary: oklch(0.25 0.014 260);
+  --secondary-foreground: oklch(0.96 0.01 85);
+  --muted: oklch(0.24 0.012 260);
+  --muted-foreground: oklch(0.72 0.015 80);
+  --accent: oklch(0.26 0.016 260);
+  --accent-foreground: oklch(0.96 0.01 85);
+  --destructive: oklch(0.66 0.2 25);
+  --success: oklch(0.76 0.15 150);
+  --warning: oklch(0.82 0.15 75);
+  --info: oklch(0.74 0.11 235);
+  --gold: oklch(0.83 0.155 84);
+  --flame: oklch(0.6 0.215 28);             /* logo red */
+  --border: oklch(0.83 0.155 84 / 12%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.83 0.155 84 / 60%);
+  --chart-1: oklch(0.83 0.155 84);
+  --chart-2: oklch(0.6 0.215 28);
+  --chart-3: oklch(0.74 0.11 235);
+  --chart-4: oklch(0.76 0.15 150);
+  --chart-5: oklch(0.6 0.015 260);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.18 0.013 260);
+  --sidebar-foreground: oklch(0.96 0.01 85);
+  --sidebar-primary: oklch(0.83 0.155 84);
+  --sidebar-primary-foreground: oklch(0.17 0.02 60);
+  --sidebar-accent: oklch(0.25 0.016 260);
+  --sidebar-accent-foreground: oklch(0.96 0.01 85);
+  --sidebar-border: oklch(0.83 0.155 84 / 10%);
+  --sidebar-ring: oklch(0.83 0.155 84 / 60%);
+  --glow: 0 0 60px -12px oklch(0.6 0.215 28 / 55%), 0 0 30px -10px oklch(0.83 0.155 84 / 45%);
+}
+
+/* ───────────── THEME 2: LUXURY BLACK & GOLD (serif, refined) ───────────── */
+[data-theme="luxe"] {
+  --flame: oklch(0.6 0.17 30);
+  --theme-font-display: "Cormorant Garamond Variable", "Georgia", serif;
+  --theme-font-body: "Manrope Variable", system-ui, sans-serif;
+  --display-transform: none;
+  --display-tracking: -0.01em;
+  --display-weight: 500;
+  --eyebrow-tracking: 0.38em;
+
+  --background: oklch(0.13 0.006 75);
+  --foreground: oklch(0.95 0.015 85);
+  --card: oklch(0.165 0.008 75);
+  --card-foreground: oklch(0.95 0.015 85);
+  --popover: oklch(0.18 0.009 75);
+  --popover-foreground: oklch(0.95 0.015 85);
+  --primary: oklch(0.78 0.105 82);           /* champagne gold */
+  --primary-foreground: oklch(0.16 0.01 75);
+  --secondary: oklch(0.22 0.01 75);
+  --secondary-foreground: oklch(0.95 0.015 85);
+  --muted: oklch(0.21 0.009 75);
+  --muted-foreground: oklch(0.7 0.02 80);
+  --accent: oklch(0.24 0.014 78);
+  --accent-foreground: oklch(0.95 0.015 85);
+  --destructive: oklch(0.66 0.16 28);
+  --success: oklch(0.76 0.11 155);
+  --warning: oklch(0.8 0.12 70);
+  --info: oklch(0.74 0.08 230);
+  --gold: oklch(0.78 0.105 82);
+  --border: oklch(0.78 0.105 82 / 14%);
+  --input: oklch(0.78 0.105 82 / 20%);
+  --ring: oklch(0.78 0.105 82 / 55%);
+  --chart-1: oklch(0.78 0.105 82);
+  --chart-2: oklch(0.74 0.08 230);
+  --chart-3: oklch(0.8 0.12 70);
+  --chart-4: oklch(0.66 0.16 28);
+  --chart-5: oklch(0.6 0.02 80);
+  --radius: 0.3rem;
+  --sidebar: oklch(0.145 0.007 75);
+  --sidebar-foreground: oklch(0.95 0.015 85);
+  --sidebar-primary: oklch(0.78 0.105 82);
+  --sidebar-primary-foreground: oklch(0.16 0.01 75);
+  --sidebar-accent: oklch(0.21 0.012 78);
+  --sidebar-accent-foreground: oklch(0.95 0.015 85);
+  --sidebar-border: oklch(0.78 0.105 82 / 12%);
+  --sidebar-ring: oklch(0.78 0.105 82 / 55%);
+  --glow: 0 0 70px -18px oklch(0.78 0.105 82 / 45%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+@layer components {
+  /* Display headline: caps condensed (bold) ↔ elegant serif (luxe) */
+  .headline {
+    font-family: var(--theme-font-display);
+    text-transform: var(--display-transform);
+    letter-spacing: var(--display-tracking);
+    font-weight: var(--display-weight);
+    line-height: 0.95;
+  }
+  [data-theme="luxe"] .headline {
+    line-height: 1.02;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold text-primary uppercase;
+    letter-spacing: var(--eyebrow-tracking);
+  }
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px currentColor;
+  }
+  .glow {
+    box-shadow: var(--glow);
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Metallic gold lettering, like the logo wordmark (Alpha theme only) */
+  [data-theme="bold"] .headline .text-primary,
+  .text-metal {
+    background: linear-gradient(180deg, oklch(0.95 0.12 95) 0%, oklch(0.83 0.155 84) 45%, oklch(0.62 0.14 60) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .gold-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

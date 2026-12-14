@@ -1,0 +1,16 @@
+{
+  "name": "forge-gym",
+  "private": true,
+  "description": "Gym management web app — React web (apps/web) + NestJS API (apps/api)",
+  "scripts": {
+    "install:all": "npm install --prefix apps/api && npm install --prefix apps/web",
+    "dev:api": "npm run start:dev --prefix apps/api",
+    "dev:web": "npm run dev --prefix apps/web",
+    "db:migrate": "npm run db:migrate --prefix apps/api",
+    "test": "npm run test:all --prefix apps/api",
+    "build": "npm run build --prefix apps/api && npm run build --prefix apps/web",
+    "install:demo": "npm install --prefix tools/demo",
+    "demo": "npm run start --prefix tools/demo",
+    "demo:local": "npm run start:local --prefix tools/demo"
+  }
+}
