@@ -23,6 +23,9 @@ services:
         sync: false
       - key: DATABASE_POOL_MAX
         value: "5"
+      # Google email(s) allowed to create the gym workspace (comma-separated). Unset in production → nobody can.
+      - key: OWNER_EMAILS
+        sync: false
       - key: FIREBASE_PROJECT_ID
         value: alpha-fitness-club-f246d
       - key: CORS_ORIGINS

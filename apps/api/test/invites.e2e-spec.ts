@@ -54,6 +54,23 @@ afterAll(async () => {
   await pg?.close().catch(() => undefined);
 });
 
+describe('who may create a gym', () => {
+  afterEach(() => { delete process.env.OWNER_EMAILS; process.env.NODE_ENV = 'test'; });
+
+  it('with OWNER_EMAILS set, only those verified Google emails can create a gym', async () => {
+    process.env.OWNER_EMAILS = 'karan@example.com, Boss@Example.com';
+    await api().post('/api/gyms').set(as(GOOGLE_OTHER)).send({ name: 'Stranger gym' }).expect(403);
+    const boss = 'inv-boss||boss@example.com';
+    await api().post('/api/auth/complete').set(as(boss)).send({}).expect(200);
+    await api().post('/api/gyms').set(as(boss)).send({ name: 'Allowed gym' }).expect(201);
+  });
+
+  it('in production with no list, nobody can create a gym', async () => {
+    process.env.NODE_ENV = 'production';
+    await api().post('/api/gyms').set(as(GOOGLE_OTHER)).send({ name: 'Nope' }).expect(403);
+  });
+});
+
 describe('Google sign-in with invite codes', () => {
   it('adding a member returns a one-time invite code (shown once)', async () => {
     const res = await api().post('/api/members').set(as(OWNER)).send({ name: 'Divya', phone: '9876500001' }).expect(201);

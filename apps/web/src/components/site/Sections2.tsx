@@ -261,7 +261,6 @@ export function Footer() {
           <h4 className="eyebrow mb-4">Members</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link to="/login" className="hover:text-foreground">Member login</Link></li>
-            <li><Link to="/login?role=owner" className="hover:text-foreground">Owner dashboard</Link></li>
             <li><a href={whatsappLink()} className="hover:text-foreground">WhatsApp support</a></li>
           </ul>
           <ThemeToggle showLabels className="mt-5 w-fit" />

@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Get, Injectable, Patch, Post } from '@nestjs/common';
+import { Body, ConflictException, Controller, ForbiddenException, Get, Injectable, Patch, Post } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { and, eq } from 'drizzle-orm';
@@ -44,7 +44,20 @@ const view = (g: typeof gyms.$inferSelect) => ({
 export class GymsService {
   constructor(@InjectDrizzle() private readonly db: Db, private readonly audit: AuditService) {}
 
+  /**
+   * Who may create a gym workspace. OWNER_EMAILS = comma-separated Google emails (verified).
+   * Production with no list → nobody (a stranger must never be able to open a gym on this server).
+   * Development / tests with no list → anyone (demo, local setup).
+   */
+  private assertMayCreateGym(user: User) {
+    const list = (process.env.OWNER_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+    if (!list.length && process.env.NODE_ENV !== 'production') return;
+    if (!user.email || !user.emailVerified || !list.includes(user.email.toLowerCase()))
+      throw new ForbiddenException("This account isn't allowed to create a gym. Members: sign in from the member login and use your invite code.");
+  }
+
   async create(user: User, input: z.infer<typeof createGymSchema>) {
+    this.assertMayCreateGym(user);
     try {
       return await this.createTx(user, input);
     } catch (e) {
