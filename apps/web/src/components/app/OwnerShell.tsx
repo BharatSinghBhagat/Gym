@@ -90,7 +90,7 @@ export function OwnerShell() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link to="/owner/settings">Gym settings</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={async () => { await signOut(); nav("/login?role=owner") }}><LogOut /> Sign out</DropdownMenuItem>
+                <DropdownMenuItem onClick={async () => { await signOut(); nav("/login") }}><LogOut /> Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

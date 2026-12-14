@@ -55,7 +55,7 @@ export default function Join() {
 
   if (!firebaseConfigured) return <SetupNeeded />
   if (status === "loading") return <Spinner />
-  if (status === "signedOut") return <Navigate to={`/login?role=member&invite=${encodeURIComponent(code)}`} replace />
+  if (status === "signedOut") return <Navigate to={`/login?invite=${encodeURIComponent(code)}`} replace />
 
   return (
     <FullScreen>

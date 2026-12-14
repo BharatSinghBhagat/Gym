@@ -142,16 +142,16 @@ export default function Login() {
               <p className="mt-1 text-foreground/80">Owner: <button type="button" className="font-mono underline" onClick={() => { setRole("owner"); setPhone("6395853998") }}>63958 53998</button> · Member: <button type="button" className="font-mono underline" onClick={() => { setRole("member"); setPhone("9811111111") }}>98111 11111</button></p>
             </div>
           )}
-          <h1 className="headline text-4xl sm:text-5xl">{step === "otp" ? "Verify OTP" : role === "owner" && !authEmulatorUrl ? "Owner sign-in" : "Welcome back"}</h1>
+          <h1 className="headline text-4xl sm:text-5xl">{step === "otp" ? "Verify OTP" : "Welcome back"}</h1>
           <p className="mt-2 text-muted-foreground">
             {step === "phone"
-              ? role === "owner" ? "For the gym owner only. Members, please use the normal sign-in."
+              ? role === "owner" && authEmulatorUrl ? "Gym owners: sign in or create your workspace."
                 : params.get("invite") ? <>You've been invited to {brand.fullName}. Sign in with Google to see your membership.</>
-                : PHONE_LOGIN ? "Sign in with the mobile number your gym registered." : "Sign in with your Google account."
+                : PHONE_LOGIN ? "Sign in with the mobile number your gym registered." : "Sign in with your Google account. Owners and members use the same sign-in."
               : <>Enter the 6-digit code sent to <span className="text-foreground">+91 {phone}</span></>}
           </p>
 
-          {/* Role switch only in the demo. On the real site members never see an owner option; the owner uses /login?role=owner.
+          {/* Role switch only in the demo. On the real site everyone uses /login: the API decides owner vs member from the Google account.
               Access is decided by the API (owner role in the database), never by this choice. */}
           {authEmulatorUrl && <div className="mt-8 grid grid-cols-2 gap-2 rounded-xl border border-border p-1 luxe:rounded-sm">
             {([["member", "Member", User], ["owner", "Gym owner", Building2]] as const).map(([id, label, Icon]) => (

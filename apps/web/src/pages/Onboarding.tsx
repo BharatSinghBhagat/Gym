@@ -28,7 +28,7 @@ export default function Onboarding() {
 
   if (!firebaseConfigured) return <SetupNeeded />
   if (status === "loading") return <Spinner />
-  if (status !== "signedIn") return <Navigate to="/login?role=owner" replace />
+  if (status !== "signedIn") return <Navigate to="/login" replace />
   if (gymFor("owner")) return <Navigate to="/owner" replace />
   if (!me?.canCreateGym) return <Navigate to="/member" replace /> // only an approved owner email may set up the gym
 

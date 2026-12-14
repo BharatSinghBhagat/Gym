@@ -47,7 +47,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
 
   if (!firebaseConfigured) return <SetupNeeded />
   if (status === "loading") return <Spinner />
-  if (status === "signedOut") return <Navigate to={`/login?role=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
+  if (status === "signedOut") return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (status === "error")
     return (
       <FullScreen>
