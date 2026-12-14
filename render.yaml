@@ -1,0 +1,32 @@
+# Render Blueprint — free backend for Alpha Fitness Club.
+# Render dashboard → New → Blueprint → pick this repo. Fill the two "sync: false" secrets when asked.
+services:
+  - type: web
+    name: alpha-fitness-api
+    runtime: node
+    plan: free
+    region: singapore          # same region as the Neon database
+    rootDir: apps/api
+    # Free plan has no pre-deploy step, so migrations run at the end of the build.
+    buildCommand: npm ci --include=dev && npm run build && npx drizzle-kit migrate
+    startCommand: node dist/main.js
+    healthCheckPath: /api/health
+    autoDeploy: true            # deploys when main is pushed
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL           # Neon POOLED string (host contains -pooler)
+        sync: false
+      - key: DATABASE_URL_UNPOOLED  # Neon DIRECT string (used only for migrations)
+        sync: false
+      - key: DATABASE_POOL_MAX
+        value: "5"
+      - key: FIREBASE_PROJECT_ID
+        value: alpha-fitness-club-f246d
+      - key: CORS_ORIGINS
+        value: https://alphafitnessclub.shribharat0.workers.dev
+      # Render's proxy sits in front of the app: trust X-Forwarded-For so rate limits are per visitor.
+      - key: TRUST_PROXY
+        value: "true"

@@ -10,8 +10,10 @@ export function configureApp(app: INestApplication) {
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   const origins = (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   app.enableCors({ origin: origins.length ? origins : false, allowedHeaders: ['Authorization', 'Content-Type', 'X-Gym-Id'] });
-  // Behind the Vite proxy / tunnel the client IP arrives via X-Forwarded-For from loopback.
-  (app as NestExpressApplication).set?.('trust proxy', 'loopback');
+  // Behind a proxy the client IP arrives via X-Forwarded-For. Locally (Vite proxy / tunnel) that's loopback;
+  // on Render set TRUST_PROXY=true, otherwise every visitor shares one rate-limit bucket.
+  const trust = process.env.TRUST_PROXY;
+  (app as NestExpressApplication).set?.('trust proxy', trust === 'true' ? true : /^\d+$/.test(trust ?? '') ? Number(trust) : (trust ?? 'loopback'));
   app.enableShutdownHooks();
 }
 
