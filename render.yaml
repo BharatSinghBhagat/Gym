@@ -32,7 +32,7 @@ services:
       - key: FIREBASE_PROJECT_ID
         value: alpha-fitness-club-f246d
       - key: CORS_ORIGINS
-        value: https://alphafitnessclub.shribharat0.workers.dev
+        value: https://alphafitnessclub.haldwani.workers.dev
       # Render's proxy sits in front of the app: trust X-Forwarded-For so rate limits are per visitor.
       - key: TRUST_PROXY
         value: "true"
