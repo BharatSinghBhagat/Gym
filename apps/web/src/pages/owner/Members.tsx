@@ -1,9 +1,10 @@
 import type { ColumnDef } from "@tanstack/react-table"
-import { AlertTriangle, CalendarPlus, Eye, EyeOff, MoreHorizontal, Pencil, Receipt, RotateCcw, Search, SlidersHorizontal, UserPlus, UserX, X } from "lucide-react"
+import { AlertTriangle, CalendarPlus, Eye, EyeOff, KeyRound, MoreHorizontal, Pencil, Receipt, RotateCcw, Search, SlidersHorizontal, UserPlus, UserX, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { PageHeader } from "@/components/app/common"
 import { DataGrid, useUrlState, type SortState } from "@/components/app/DataGrid"
+import { InviteDialog } from "@/components/app/Invite"
 import { AddMemberDialog, DeactivateDialog, displayPhone, EditMemberDialog, MemberSheet, RenewDialog } from "@/components/app/MemberDialogs"
 import { StatusBadge } from "@/components/app/StatusBadge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -43,6 +44,7 @@ export default function Members() {
   const [view, setView] = useState<{ id?: string; tab?: string }>({})
   const [edit, setEdit] = useState<string>()
   const [deact, setDeact] = useState<{ id: string; name: string; status: string }>()
+  const [invite, setInvite] = useState<{ id: string; name: string; phone: string }>()
 
   const q = get("q"), plan = get("plan", "all")
   const sortRaw = get("sort", "name")
@@ -83,6 +85,7 @@ export default function Members() {
     edit: setEdit,
     renew: (id) => set({ renew: id }, false),
     deactivate: (m) => setDeact(m),
+    invite: (m) => setInvite(m),
   }
 
   const columns: ColumnDef<MemberListItem>[] = [
@@ -268,11 +271,12 @@ export default function Members() {
       <RenewDialog memberId={renewId} onOpenChange={(o) => !o && set({ renew: undefined }, false)} />
       <EditMemberDialog memberId={edit} onOpenChange={(o) => !o && setEdit(undefined)} />
       <DeactivateDialog member={deact} onOpenChange={(o) => !o && setDeact(undefined)} />
+      <InviteDialog member={invite} onOpenChange={(o) => !o && setInvite(undefined)} />
       <MemberSheet
         memberId={view.id}
         tab={view.tab}
         onOpenChange={(o) => !o && setView({})}
-        onAction={(a, m) => { setView({}); if (a === "renew") set({ renew: m.id }, false); if (a === "edit") setEdit(m.id); if (a === "deactivate") setDeact(m) }}
+        onAction={(a, m) => { setView({}); if (a === "renew") set({ renew: m.id }, false); if (a === "edit") setEdit(m.id); if (a === "deactivate") setDeact(m); if (a === "invite") setInvite(m) }}
       />
     </>
   )
@@ -283,6 +287,7 @@ interface RowActionHandlers {
   edit: (id: string) => void
   renew: (id: string) => void
   deactivate: (m: { id: string; name: string; status: string }) => void
+  invite: (m: { id: string; name: string; phone: string }) => void
 }
 
 function RowActions({ r, on }: { r: MemberListItem; on: RowActionHandlers }) {
@@ -296,6 +301,7 @@ function RowActions({ r, on }: { r: MemberListItem; on: RowActionHandlers }) {
         <DropdownMenuItem onClick={() => on.edit(r.id)}><Pencil /> Edit</DropdownMenuItem>
         <DropdownMenuItem onClick={() => on.renew(r.id)}><CalendarPlus /> Renew</DropdownMenuItem>
         <DropdownMenuItem onClick={() => on.view(r.id, "history")}><Receipt /> Membership history</DropdownMenuItem>
+        {!r.linked && r.status !== "Deactivated" && <DropdownMenuItem onClick={() => on.invite(r)}><KeyRound /> Send app invite</DropdownMenuItem>}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={() => on.deactivate(r)}><UserX /> {r.status === "Deactivated" ? "Reactivate" : "Deactivate"}</DropdownMenuItem>
       </DropdownMenuContent>

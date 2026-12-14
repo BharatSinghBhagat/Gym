@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { AuditService } from './audit/audit.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
+import { InvitesService } from './auth/invites.service.js';
 import { FirebaseAuthGuard, TenantGuard } from './auth/guards.js';
 import { FirebaseTokenVerifier, TokenVerifier } from './auth/token-verifier.js';
 import { Public } from './common/auth-context.js';
@@ -59,6 +60,7 @@ class HealthController {
   providers: [
     AuditService,
     AuthService,
+    InvitesService,
     GymsService,
     PlansService,
     MembersService,

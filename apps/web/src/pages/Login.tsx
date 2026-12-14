@@ -34,6 +34,9 @@ const FB_ERRORS: Record<string, string> = {
   "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
   "auth/billing-not-enabled": "Real SMS needs billing enabled on the Firebase project. Use a test phone number for now.",
 }
+/** Phone OTP costs money per SMS, so production uses Google only. The demo (emulator) keeps phone sign-in. */
+const PHONE_LOGIN = !!authEmulatorUrl || import.meta.env.VITE_PHONE_LOGIN === "true"
+
 const fbMessage = (e: unknown) => (e instanceof FirebaseError ? FB_ERRORS[e.code] ?? e.message.replace("Firebase: ", "") : "Something went wrong")
 
 export default function Login() {
@@ -52,6 +55,8 @@ export default function Login() {
   // Once signed in (and /auth/complete has run) route by role.
   useEffect(() => {
     if (status !== "signedIn") return
+    const invite = params.get("invite")
+    if (invite) return void nav(`/join?code=${encodeURIComponent(invite)}`, { replace: true })
     const next = params.get("next")
     if (role === "owner") nav(gymFor("owner") ? (next?.startsWith("/owner") ? next : "/owner") : "/onboarding", { replace: true })
     else nav(next?.startsWith("/member") ? next : "/member", { replace: true })
@@ -137,7 +142,9 @@ export default function Login() {
           <h1 className="headline text-4xl sm:text-5xl">{step === "phone" ? "Welcome back" : "Verify OTP"}</h1>
           <p className="mt-2 text-muted-foreground">
             {step === "phone"
-              ? role === "owner" ? "Gym owners: sign in or create your workspace." : "Sign in with the mobile number your gym registered."
+              ? role === "owner" ? "Gym owners: sign in or create your workspace."
+                : params.get("invite") ? <>You've been invited to {brand.fullName}. Sign in with Google to see your membership.</>
+                : PHONE_LOGIN ? "Sign in with the mobile number your gym registered." : "Sign in with your Google account."
               : <>Enter the 6-digit code sent to <span className="text-foreground">+91 {phone}</span></>}
           </p>
 
@@ -153,17 +160,21 @@ export default function Login() {
           <AnimatePresence mode="wait">
             {step === "phone" ? (
               <motion.form key="phone" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={sendOtp} className="mt-6 grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="phone">Mobile number</Label>
-                  <div className="flex h-12 items-center rounded-lg border border-input bg-input/20 focus-within:ring-3 focus-within:ring-ring/50 luxe:rounded-sm">
-                    <span className="border-r border-border px-3 text-sm text-muted-foreground">+91</span>
-                    <input id="phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} placeholder="98765 43210" className="h-full flex-1 bg-transparent px-3 text-base outline-none" />
-                  </div>
-                </div>
-                <Button type="submit" disabled={loading} className="h-12 text-base font-semibold">{loading ? <Loader2 className="animate-spin" /> : <>Send OTP <ArrowRight /></>}</Button>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
-                <Button type="button" variant="outline" disabled={loading} className="h-12 text-base" onClick={google}><GoogleIcon /> Continue with Google</Button>
-                {role === "member" && <p className="text-center text-xs text-muted-foreground">First time? Use your phone number — Google works after you link it in your profile.</p>}
+                {PHONE_LOGIN && (
+                  <>
+                    <div className="grid gap-2">
+                      <Label htmlFor="phone">Mobile number</Label>
+                      <div className="flex h-12 items-center rounded-lg border border-input bg-input/20 focus-within:ring-3 focus-within:ring-ring/50 luxe:rounded-sm">
+                        <span className="border-r border-border px-3 text-sm text-muted-foreground">+91</span>
+                        <input id="phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} placeholder="98765 43210" className="h-full flex-1 bg-transparent px-3 text-base outline-none" />
+                      </div>
+                    </div>
+                    <Button type="submit" disabled={loading} className="h-12 text-base font-semibold">{loading ? <Loader2 className="animate-spin" /> : <>Send OTP <ArrowRight /></>}</Button>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+                  </>
+                )}
+                <Button type="button" variant={PHONE_LOGIN ? "outline" : "default"} disabled={loading} className={cn("h-12 text-base", !PHONE_LOGIN && "bg-white font-semibold text-neutral-900 hover:bg-white/90")} onClick={google}>{loading && !PHONE_LOGIN ? <Loader2 className="animate-spin" /> : <GoogleIcon />} Continue with Google</Button>
+                {role === "member" && !PHONE_LOGIN && <p className="text-center text-xs text-muted-foreground">New member? Open the invite link the gym sent you on WhatsApp, or enter your code after signing in.</p>}
               </motion.form>
             ) : (
               <motion.form key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={verify} className="mt-6 grid gap-4">
@@ -183,7 +194,7 @@ export default function Login() {
           </AnimatePresence>
 
           <p className="mt-8 flex items-start gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" /> Secured by Firebase Authentication. We never see your OTP.
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" /> Secured by Firebase Authentication. We never see your password{PHONE_LOGIN ? " or OTP" : ""}.
           </p>
           <div id="recaptcha-container" />
         </div>

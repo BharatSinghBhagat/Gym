@@ -1,0 +1,177 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1a58597d-3cab-4db6-beb8-71f822d5b8f4",
+  "prevIds": [
+    "9f435a56-2b33-419a-9cf3-199b2f54203d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "members",
+        "invite_code_hash"
+      ],
+      "writes": [
+        "s|col|public.members.invite_code_hash",
+        "n|col|public.members.invite_code_hash",
+        "e|col|public.members.invite_code_hash"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "members",
+        "invite_expires_at"
+      ],
+      "writes": [
+        "s|col|public.members.invite_expires_at",
+        "n|col|public.members.invite_expires_at",
+        "e|col|public.members.invite_expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "members",
+        "members_invite_code_uq"
+      ],
+      "writes": [
+        "s|idx|public.members_invite_code_uq",
+        "n|idx|public.members_invite_code_uq",
+        "e|idx|public.members_invite_code_uq",
+        "n|rel|public.members_invite_code_uq"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public",
+        "n|col|public.members.invite_code_hash"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "members",
+        "members_gym_user_uq"
+      ],
+      "writes": [
+        "s|idx|public.members_gym_user_uq",
+        "n|idx|public.members_gym_user_uq",
+        "e|idx|public.members_gym_user_uq",
+        "n|rel|public.members_gym_user_uq"
+      ],
+      "reads": [
+        "n|tbl|public.members",
+        "n|sch|public",
+        "n|col|public.members.gym_id",
+        "n|col|public.members.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "invite_code_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "invite_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "members_invite_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "invite_code_hash",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"invite_code_hash\" is not null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "members",
+        "name": "members_gym_user_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "gym_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"user_id\" is not null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Injectable, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Injectable, Param, Patch, Post, Query } from '@nestjs/common';
+import { InvitesService } from '../auth/invites.service.js';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { and, eq, sql } from 'drizzle-orm';
@@ -26,7 +27,7 @@ const uuidParam = z.uuid();
 @Controller('members')
 @Roles('owner')
 export class MembersController {
-  constructor(private readonly members: MembersService) {}
+  constructor(private readonly members: MembersService, private readonly invites: InvitesService) {}
 
   @Get()
   list(@CurrentTenant() t: Tenant, @Query({ schema: listQuerySchema }) q: ListQuery) {
@@ -51,6 +52,13 @@ export class MembersController {
   @Patch(':id/status')
   setStatus(@CurrentTenant() t: Tenant, @Param('id', { schema: uuidParam }) id: string, @Body({ schema: memberStatusSchema }) body: z.infer<typeof memberStatusSchema>) {
     return this.members.setStatus(t, id, body.status);
+  }
+
+  /** New one-time invite code (replaces any earlier one). The plain code is returned only here. */
+  @Post(':id/invite')
+  @HttpCode(200)
+  invite(@CurrentTenant() t: Tenant, @Param('id', { schema: uuidParam }) id: string) {
+    return this.invites.issue(t, id);
   }
 
   @Get(':id/memberships')

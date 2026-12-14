@@ -6,6 +6,7 @@ import Landing from "@/pages/Landing"
 
 const Login = lazy(() => import("@/pages/Login"))
 const Onboarding = lazy(() => import("@/pages/Onboarding"))
+const Join = lazy(() => import("@/pages/Join"))
 const Dashboard = lazy(() => import("@/pages/owner/Dashboard"))
 const Members = lazy(() => import("@/pages/owner/Members"))
 const Payments = lazy(() => import("@/pages/owner/Payments"))
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/join" element={<Join />} />
           <Route path="/owner" element={<RequireRole role="owner"><OwnerShell /></RequireRole>}>
             <Route index element={<Dashboard />} />
             <Route path="members" element={<Members />} />

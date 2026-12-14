@@ -1,5 +1,5 @@
-import { AlertTriangle, Loader2, PhoneOff, Settings2 } from "lucide-react"
-import type { ReactNode } from "react"
+import { AlertTriangle, KeyRound, Loader2, Settings2 } from "lucide-react"
+import { lazy, Suspense, type ReactNode } from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 import { Logo } from "@/components/shared/Logo"
 import { Button } from "@/components/ui/button"
@@ -7,6 +7,8 @@ import { gymSelection } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import { firebaseConfigured } from "@/lib/firebase"
 import type { Role } from "@/lib/types"
+
+const ClaimInviteForm = lazy(() => import("@/pages/Join").then((m) => ({ default: m.ClaimInviteForm })))
 
 export function FullScreen({ children }: { children: ReactNode }) {
   return (
@@ -62,16 +64,18 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
     return (
       <FullScreen>
         <Logo className="mb-8" />
-        <PhoneOff className="size-10 text-primary" />
-        <h1 className="headline mt-4 text-3xl">No gym found</h1>
+        <KeyRound className="size-10 text-primary" />
+        <h1 className="headline mt-4 text-3xl">Almost there</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {me?.user?.phone
-            ? <>No gym has added <b className="text-foreground">{me.user.phone}</b> yet. Ask your gym to add this number, then sign in again.</>
-            : <>Members sign in with the mobile number their gym registered. Sign out and use <b className="text-foreground">phone sign-in</b> — you can link Google afterwards.</>}
+          Signed in as <b className="text-foreground">{me?.user?.email ?? me?.user?.phone}</b>. Enter the invite code your gym sent you on WhatsApp to see your membership.
         </p>
-        <div className="mt-6 flex gap-2">
-          <Button onClick={() => refresh()}>Check again</Button>
-          <Button variant="outline" onClick={() => signOut()}>Sign out</Button>
+        <Suspense fallback={<Loader2 className="mt-6 size-6 animate-spin text-muted-foreground" />}>
+          <ClaimInviteForm onLinked={() => undefined} />
+        </Suspense>
+        <p className="mt-4 text-xs text-muted-foreground">No code? Ask the front desk to send you an app invite.</p>
+        <div className="mt-4 flex gap-2">
+          <Button variant="ghost" onClick={() => refresh()}>Check again</Button>
+          <Button variant="outline" onClick={() => signOut()}>Use another account</Button>
         </div>
         {me?.gyms.some((g) => g.role === "owner") && <Button asChild variant="link" className="mt-3"><Link to="/owner">Go to owner workspace</Link></Button>}
       </FullScreen>

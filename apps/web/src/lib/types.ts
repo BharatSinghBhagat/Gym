@@ -84,8 +84,14 @@ export interface MemberDetail {
   consentAt: string | null
   consentSource: string | null
   linked: boolean
+  /** Set while an unused invite code exists (the code itself is never sent back). */
+  inviteExpiresAt: string | null
   memberships: MembershipPeriod[]
+  /** Only in the "add member" response: the one-time code to share. */
+  invite?: Invite | null
 }
+
+export interface Invite { code: string; expiresAt: string }
 
 export interface DashboardSummary {
   today: string

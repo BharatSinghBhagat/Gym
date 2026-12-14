@@ -1,3 +1,4 @@
+import { InviteShare } from "@/components/app/Invite"
 import { PaymentLine } from "@/components/app/PaymentBits"
 import { CalendarPlus, History, Loader2, MessageCircle, Pencil, Phone, Receipt, UserX } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
@@ -21,6 +22,7 @@ import { daysBetween, fmtDate, fmtDateTime, shiftDays } from "@/lib/dates"
 import { initials, inr } from "@/lib/format"
 import { useCreateMember, useGym, useMember, usePayments, usePlans, useRenew, useSetMemberStatus, useUpdateMember, type MembershipInput } from "@/lib/queries"
 import type { MemberDetail, MembershipPeriod } from "@/lib/types"
+import { KeyRound } from "lucide-react"
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
 export const displayPhone = (e164: string) => `+91 ${e164.slice(3, 8)} ${e164.slice(8)}`
@@ -47,10 +49,11 @@ export function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const [renewal, setRenewal] = useState<MembershipInput>({ planId: "", startDate: today })
   const [optIn, setOptIn] = useState(true)
   const [err, setErr] = useState<string>()
+  const [created, setCreated] = useState<MemberDetail>()
 
   useEffect(() => {
     if (!open) return
-    setName(""); setPhone(""); setEmail(""); setErr(undefined); setAssign(true)
+    setName(""); setPhone(""); setEmail(""); setErr(undefined); setAssign(true); setCreated(undefined)
     setRenewal({ planId: plans.find((p) => p.active)?.id ?? "", startDate: today })
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -69,9 +72,10 @@ export function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenC
     if (!/^[6-9]\d{9}$/.test(phone)) return setErr("Enter a valid 10-digit Indian mobile number.")
     if (assign && !renewal.planId) return setErr("Choose a plan, or turn off “Assign a plan now”.")
     try {
-      await create.mutateAsync({ name: name.trim(), phone, email: email || null, whatsappOptIn: optIn, membership: assign ? renewal : undefined })
-      toast.success(`${name.trim()} added`, { description: "They can now sign in with this mobile number." })
-      onOpenChange(false)
+      const m = await create.mutateAsync({ name: name.trim(), phone, email: email || null, whatsappOptIn: optIn, membership: assign ? renewal : undefined })
+      toast.success(`${name.trim()} added`)
+      if (m.invite) setCreated(m) // next step: share the app invite
+      else onOpenChange(false) // already has a login (e.g. member of another gym) — linked straight away
     } catch (e2) {
       setErr(errMsg(e2, "Couldn't add the member"))
     }
@@ -81,9 +85,15 @@ export function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="headline text-2xl">Add member</DialogTitle>
-          <DialogDescription>They sign in with this mobile number (OTP) to see their membership.</DialogDescription>
+          <DialogTitle className="headline text-2xl">{created ? "Member added ✓" : "Add member"}</DialogTitle>
+          <DialogDescription>{created ? "Send them the app invite now — it takes one tap." : "After saving, you'll get an invite to send them on WhatsApp."}</DialogDescription>
         </DialogHeader>
+        {created?.invite ? (
+          <>
+            <InviteShare name={created.name} phone={created.phone} invite={created.invite} />
+            <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Done</Button></DialogFooter>
+          </>
+        ) : (
         <form onSubmit={submit} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
@@ -114,6 +124,7 @@ export function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenC
             <Button type="submit" className="font-semibold" disabled={create.isPending}>{create.isPending && <Loader2 className="animate-spin" />} Add member</Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -279,7 +290,7 @@ export function MemberSheet({ memberId, tab = "overview", onOpenChange, onAction
   memberId?: string
   tab?: string
   onOpenChange: (o: boolean) => void
-  onAction: (a: "renew" | "edit" | "deactivate", m: MemberDetail) => void
+  onAction: (a: "renew" | "edit" | "deactivate" | "invite", m: MemberDetail) => void
 }) {
   const { data: m, isLoading } = useMember(memberId)
   const [t, setT] = useState(tab)
@@ -311,6 +322,7 @@ export function MemberSheet({ memberId, tab = "overview", onOpenChange, onAction
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <Button size="sm" className="h-9" onClick={() => onAction("renew", m)}><CalendarPlus /> Renew</Button>
                 <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("edit", m)}><Pencil /> Edit</Button>
+                {!m.linked && m.status !== "Deactivated" && <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("invite", m)}><KeyRound /> {m.inviteExpiresAt ? "Resend invite" : "Send app invite"}</Button>}
                 <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("deactivate", m)}><UserX /> {m.status === "Deactivated" ? "Reactivate" : "Deactivate"}</Button>
               </div>
             </SheetHeader>

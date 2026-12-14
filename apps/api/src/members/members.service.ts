@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
+import { InvitesService } from '../auth/invites.service.js';
 import type { Tenant } from '../common/auth-context.js';
 import { addDays, computeEndDate, isIsoDate, membershipStatus, todayIn } from '../common/dates.js';
 import { normalizeIndianMobile } from '../common/phone.js';
@@ -81,6 +82,7 @@ export const membershipView = (m: Membership, today: string) => ({
 const memberView = (m: Member) => ({
   id: m.id, name: m.name, phone: m.phone, email: m.email, notes: m.notes, joinedAt: m.joinedAt, status: m.status,
   whatsappOptIn: m.whatsappOptIn, consentAt: m.consentAt, consentSource: m.consentSource, linked: m.userId !== null,
+  inviteExpiresAt: m.userId === null && m.inviteExpiresAt && m.inviteExpiresAt > new Date() ? m.inviteExpiresAt : null,
 });
 
 interface ListRow {
@@ -98,7 +100,7 @@ const isUniqueViolation = (e: unknown) => {
 
 @Injectable()
 export class MembersService {
-  constructor(@InjectDrizzle() private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(@InjectDrizzle() private readonly db: Db, private readonly audit: AuditService, private readonly invites: InvitesService) {}
 
   /**
    * Server-side filtered/sorted/paginated member grid (PRD §4.6).
@@ -282,8 +284,9 @@ export class MembersService {
         if (input.membership) [created] = await tx.insert(memberships).values(await this.buildMembership(tx, t, m.id, input.membership)).returning();
 
         await this.audit.record({ gymId: t.gymId, actorUserId: t.userId, action: 'member.created', entityType: 'member', entityId: m.id, after: { ...memberView(m), membership: created && membershipView(created, today) } }, tx);
-        // TODO(M3): queue the WhatsApp invitation when whatsappOptIn is true.
-        return { today, ...memberView(m), memberships: created ? [membershipView(created, today)] : [] };
+        // Invite code for Google sign-in, shown once to the owner to share on WhatsApp.
+        const invite = existingUser ? null : await this.invites.issue(t, m.id, tx);
+        return { today, ...memberView(m), inviteExpiresAt: invite?.expiresAt ?? null, memberships: created ? [membershipView(created, today)] : [], invite };
       });
     } catch (e) {
       if (isUniqueViolation(e)) throw new ConflictException('A member with this mobile number already exists in your gym');

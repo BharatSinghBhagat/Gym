@@ -98,10 +98,16 @@ export const members = pgTable(
     whatsappOptIn: boolean('whatsapp_opt_in').notNull().default(false),
     consentAt: timestamp('consent_at', { withTimezone: true }),
     consentSource: text('consent_source'),
+    // One-time invite code (Google sign-in links the account with it). Only the SHA-256 hash is stored.
+    inviteCodeHash: text('invite_code_hash'),
+    inviteExpiresAt: timestamp('invite_expires_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
     unique('members_gym_phone_uq').on(t.gymId, t.phone), // duplicate mobile within a gym is rejected
+    uniqueIndex('members_invite_code_uq').on(t.inviteCodeHash).where(sql`${t.inviteCodeHash} is not null`),
+    // A login can be linked to at most one member record per gym.
+    uniqueIndex('members_gym_user_uq').on(t.gymId, t.userId).where(sql`${t.userId} is not null`),
     unique('members_gym_id_uq').on(t.gymId, t.id), // target for composite FKs
     index('members_gym_name_idx').on(t.gymId, t.name),
     index('members_phone_idx').on(t.phone),

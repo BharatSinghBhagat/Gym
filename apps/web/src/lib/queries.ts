@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api, apiBlob, qs } from "./api"
-import type { DashboardSummary, Gym, MemberDetail, MemberList, MembershipPeriod, MyMembership, PayMethod, PaymentDetail, PaymentItem, PaymentList, Plan } from "./types"
+import type { DashboardSummary, Gym, MemberDetail, MemberList, MembershipPeriod, MyMembership, PayMethod, PaymentDetail, PaymentItem, PaymentList, Plan, Invite, Me } from "./types"
 
 export const keys = {
   gym: ["gym"] as const,
@@ -161,4 +161,13 @@ export function useSubmitPayment() {
       api<PaymentItem>("/me/payments", { method: "POST", json: b }),
     onSuccess: () => inv("my-payments"),
   })
+}
+
+/* ───────── Invites (Google sign-in) ───────── */
+export function useIssueInvite() {
+  const inv = useInvalidate()
+  return useMutation({ mutationFn: (memberId: string) => api<Invite>(`/members/${memberId}/invite`, { method: "POST" }), onSuccess: () => inv("member") })
+}
+export function useClaimInvite() {
+  return useMutation({ mutationFn: (code: string) => api<{ gym: { id: string; name: string }; memberName: string; me: Me }>("/auth/claim-invite", { method: "POST", json: { code } }) })
 }
