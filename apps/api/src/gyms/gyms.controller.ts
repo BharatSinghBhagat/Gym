@@ -1,10 +1,11 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Injectable, Patch, Post } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { CurrentTenant, CurrentUser, Roles, type Tenant } from '../common/auth-context.js';
+import { isListedOwner, ownerListActive } from '../common/owners.js';
 import { todayIn } from '../common/dates.js';
 import { normalizeIndianMobile } from '../common/phone.js';
 import type { Db } from '../db/db.js';
@@ -40,24 +41,25 @@ const view = (g: typeof gyms.$inferSelect) => ({
   today: todayIn(g.timezone),
 });
 
+const NOT_OWNER = "This account isn't allowed to create a gym. Members: sign in from the member login and use your invite code.";
+
 @Injectable()
 export class GymsService {
   constructor(@InjectDrizzle() private readonly db: Db, private readonly audit: AuditService) {}
 
-  /**
-   * Who may create a gym workspace. OWNER_EMAILS = comma-separated Google emails (verified).
-   * Production with no list → nobody (a stranger must never be able to open a gym on this server).
-   * Development / tests with no list → anyone (demo, local setup).
-   */
-  private assertMayCreateGym(user: User) {
-    const list = (process.env.OWNER_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-    if (!list.length && process.env.NODE_ENV !== 'production') return;
-    if (!user.email || !user.emailVerified || !list.includes(user.email.toLowerCase()))
-      throw new ForbiddenException("This account isn't allowed to create a gym. Members: sign in from the member login and use your invite code.");
-  }
-
   async create(user: User, input: z.infer<typeof createGymSchema>) {
-    this.assertMayCreateGym(user);
+    if (ownerListActive()) {
+      if (!isListedOwner(user)) throw new ForbiddenException(NOT_OWNER);
+      // One gym per server: if it already exists, a listed owner simply joins it.
+      const [existing] = await this.db.select().from(gyms).orderBy(asc(gyms.createdAt)).limit(1);
+      if (existing) {
+        await this.db.insert(gymUsers).values({ gymId: existing.id, userId: user.id, role: 'owner' })
+          .onConflictDoUpdate({ target: [gymUsers.gymId, gymUsers.userId], set: { role: 'owner', status: 'Active', updatedAt: new Date() } });
+        return view(existing);
+      }
+    } else if (process.env.NODE_ENV === 'production') {
+      throw new ForbiddenException(NOT_OWNER);
+    }
     try {
       return await this.createTx(user, input);
     } catch (e) {

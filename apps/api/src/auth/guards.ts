@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { ALLOW_UNREGISTERED, IS_PUBLIC, ROLES, type AppRequest, type Role } from '../common/auth-context.js';
 import type { Db } from '../db/db.js';
 import { gymUsers, gyms, members, users } from '../db/schema.js';
+import { isListedOwner, ownerListActive } from '../common/owners.js';
 import { TokenVerifier } from './token-verifier.js';
 
 /** 1) Every route needs a valid Firebase ID token unless marked @Public(). */
@@ -68,7 +69,9 @@ export class TenantGuard implements CanActivate {
       .where(and(eq(gymUsers.userId, user.id), eq(gymUsers.status, 'Active')));
 
     const wanted = req.header('x-gym-id');
-    const candidates = links.filter((l) => roles.includes(l.role));
+    // When OWNER_EMAILS is set it is the source of truth: an owner removed from the list loses owner access at once.
+    const ownerOk = !ownerListActive() || isListedOwner(user);
+    const candidates = links.filter((l) => roles.includes(l.role) && (l.role !== 'owner' || ownerOk));
     const link = wanted ? candidates.find((l) => l.gymId === wanted) : (candidates.find((l) => l.role === 'owner') ?? candidates[0]);
     if (!link) throw new ForbiddenException(wanted ? 'You do not have access to this gym' : 'This action requires a gym role you do not have');
     if (link.gymStatus !== 'Active') throw new ForbiddenException('This gym workspace is suspended');

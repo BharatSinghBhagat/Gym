@@ -1,8 +1,9 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { VerifiedIdentity } from '../common/auth-context.js';
 import type { Db } from '../db/db.js';
+import { isListedOwner, ownerListActive } from '../common/owners.js';
 import { gymUsers, gyms, members, users, type User } from '../db/schema.js';
 import { AuditService } from '../audit/audit.service.js';
 
@@ -46,6 +47,7 @@ export class AuthService {
           .returning();
 
         if (user.phone) await this.linkMembersByPhone(tx as unknown as Db, user);
+        if (ownerListActive() && isListedOwner(user)) await this.joinAsOwner(tx as unknown as Db, user);
       });
     } catch (e) {
       if (String((e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code) === '23505')
@@ -67,6 +69,17 @@ export class AuthService {
     }
   }
 
+  /** A listed owner signs in: give them owner access to this server's gym (if it exists yet). */
+  private async joinAsOwner(tx: Db, user: User) {
+    const [gym] = await tx.select({ id: gyms.id }).from(gyms).orderBy(asc(gyms.createdAt)).limit(1);
+    if (!gym) return; // first owner creates it via onboarding
+    const [before] = await tx.select({ role: gymUsers.role, status: gymUsers.status }).from(gymUsers).where(and(eq(gymUsers.gymId, gym.id), eq(gymUsers.userId, user.id)));
+    if (before?.role === 'owner' && before.status === 'Active') return;
+    await tx.insert(gymUsers).values({ gymId: gym.id, userId: user.id, role: 'owner' })
+      .onConflictDoUpdate({ target: [gymUsers.gymId, gymUsers.userId], set: { role: 'owner', status: 'Active', updatedAt: new Date() } });
+    await this.audit.record({ gymId: gym.id, actorUserId: user.id, action: 'owner.joined', entityType: 'user', entityId: user.id, after: { via: 'OWNER_EMAILS', email: user.email } }, tx);
+  }
+
   async me(uid: string) {
     const [user] = await this.db.select().from(users).where(eq(users.authProviderId, uid)).limit(1);
     const memberships = user
@@ -76,9 +89,16 @@ export class AuthService {
           .innerJoin(gyms, eq(gyms.id, gymUsers.gymId))
           .where(and(eq(gymUsers.userId, user.id), eq(gymUsers.status, 'Active')))
       : [];
+    const listed = !!user && isListedOwner(user);
+    const visible = memberships.filter((g) => g.role !== 'owner' || !ownerListActive() || listed);
+    const anyGym = ownerListActive() ? (await this.db.select({ id: gyms.id }).from(gyms).limit(1)).length > 0 : false;
+    // May this account open the gym-setup screen? Listed owner and no gym yet (dev without a list: accounts with no gym at all).
+    const canCreateGym = !!user && !visible.some((g) => g.role === 'owner') &&
+      (ownerListActive() ? listed && !anyGym : process.env.NODE_ENV !== 'production' && visible.length === 0);
     return {
       user: user && { id: user.id, name: user.name, phone: user.phone, email: user.email, emailVerified: user.emailVerified },
-      gyms: memberships,
+      gyms: visible,
+      canCreateGym,
     };
   }
 }

@@ -13,22 +13,24 @@ import { ApiError, gymSelection } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import { firebaseConfigured } from "@/lib/firebase"
 import { useCreateGym } from "@/lib/queries"
+import { brand } from "@/config/brand"
 
 /** First run for a new owner: create the gym workspace (PRD §4.1). */
 export default function Onboarding() {
   const { status, me, gymFor, refresh, signOut } = useAuth()
   const create = useCreateGym()
   const nav = useNavigate()
-  const [name, setName] = useState("")
+  const [name, setName] = useState<string>(brand.fullName)
   const [ownerName, setOwnerName] = useState(me?.user?.name ?? "")
-  const [contact, setContact] = useState(me?.user?.phone?.replace("+91", "") ?? "")
-  const [address, setAddress] = useState("")
+  const [contact, setContact] = useState(me?.user?.phone?.replace("+91", "") ?? brand.phone.replace(/\D/g, "").slice(-10))
+  const [address, setAddress] = useState<string>(brand.address)
   const [seed, setSeed] = useState(true)
 
   if (!firebaseConfigured) return <SetupNeeded />
   if (status === "loading") return <Spinner />
   if (status !== "signedIn") return <Navigate to="/login?role=owner" replace />
   if (gymFor("owner")) return <Navigate to="/owner" replace />
+  if (!me?.canCreateGym) return <Navigate to="/member" replace /> // only an approved owner email may set up the gym
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()

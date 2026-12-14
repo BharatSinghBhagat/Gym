@@ -49,7 +49,7 @@ export default function Login() {
   const [demoCode, setDemoCode] = useState<string>()
   const confirmation = useRef<ConfirmationResult | null>(null)
   const verifier = useRef<RecaptchaVerifier | null>(null)
-  const { status, gymFor } = useAuth()
+  const { status, gymFor, me } = useAuth()
   const nav = useNavigate()
 
   // Once signed in (and /auth/complete has run) route by role.
@@ -57,8 +57,11 @@ export default function Login() {
     if (status !== "signedIn") return
     const invite = params.get("invite")
     if (invite) return void nav(`/join?code=${encodeURIComponent(invite)}`, { replace: true })
+    // Route by what the ACCOUNT is (decided by the API), not by which login link was used:
+    // an owner email always lands on the owner dashboard, everyone else on the member app.
     const next = params.get("next")
-    if (role === "owner") nav(gymFor("owner") ? (next?.startsWith("/owner") ? next : "/owner") : "/onboarding", { replace: true })
+    if (gymFor("owner")) nav(next?.startsWith("/owner") ? next : "/owner", { replace: true })
+    else if (me?.canCreateGym) nav("/onboarding", { replace: true })
     else nav(next?.startsWith("/member") ? next : "/member", { replace: true })
   }, [status]) // eslint-disable-line react-hooks/exhaustive-deps
 

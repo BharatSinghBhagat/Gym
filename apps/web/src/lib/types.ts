@@ -7,6 +7,8 @@ export type MsStatus = "Active" | "Upcoming" | "Expired"
 export interface Me {
   user: { id: string; name: string | null; phone: string | null; email: string | null; emailVerified: boolean } | null
   gyms: { id: string; name: string; role: Role; status: string }[]
+  /** True only for an approved owner email before the gym exists → show gym setup. */
+  canCreateGym?: boolean
 }
 
 export interface Gym {

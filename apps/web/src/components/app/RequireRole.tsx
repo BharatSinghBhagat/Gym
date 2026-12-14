@@ -60,7 +60,25 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
 
   const gym = gymFor(role)
   if (!gym) {
-    if (role === "owner") return <Navigate to="/onboarding" replace />
+    if (role === "owner") {
+      if (me?.canCreateGym) return <Navigate to="/onboarding" replace />
+      return (
+        <FullScreen>
+          <Logo className="mb-8" />
+          <AlertTriangle className="size-10 text-destructive" />
+          <h1 className="headline mt-4 text-3xl">Owner access only</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <b className="text-foreground">{me?.user?.email}</b> isn't an owner of this gym. Members, please use the member app.
+          </p>
+          <div className="mt-6 flex gap-2">
+            <Button asChild><Link to="/member">Go to member app</Link></Button>
+            <Button variant="outline" onClick={() => signOut()}>Use another account</Button>
+          </div>
+        </FullScreen>
+      )
+    }
+    // An owner who opens the member area (and isn't also a member) goes to the dashboard.
+    if (gymFor("owner")) return <Navigate to="/owner" replace />
     return (
       <FullScreen>
         <Logo className="mb-8" />
