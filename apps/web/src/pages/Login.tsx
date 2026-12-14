@@ -119,7 +119,7 @@ export default function Login() {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="relative hidden overflow-hidden lg:block">
-        <motion.img initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 2 }} src="/images/auth.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+        <motion.img initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 2 }} src="/images/auth.webp" alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/20" />
         <div className="absolute inset-x-0 bottom-0 p-12">
           <p className="eyebrow mb-4">{brand.fullName}</p>

@@ -37,7 +37,7 @@ export function About() {
     <section className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-24 sm:px-6 md:py-32 lg:grid-cols-2">
       <Reveal className="relative">
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl luxe:rounded-sm">
-          <img src="/images/facility.jpg" alt="Alpha Fitness Club reception with the hand-painted mural wall" className="size-full object-cover" loading="lazy" />
+          <img src="/images/facility.webp" alt="Alpha Fitness Club reception with the hand-painted mural wall" className="size-full object-cover" loading="lazy" />
           <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
         </div>
         <motion.div
@@ -47,7 +47,7 @@ export function About() {
           transition={{ duration: 0.9, delay: 0.2 }}
           className="absolute -right-2 -bottom-8 w-1/2 overflow-hidden rounded-xl border-4 border-background shadow-2xl sm:-right-8 luxe:rounded-sm"
         >
-          <img src="/images/dumbbells.jpg" alt="Full dumbbell rack at Alpha Fitness Club" className="aspect-square size-full object-cover" loading="lazy" />
+          <img src="/images/dumbbells.webp" alt="Full dumbbell rack at Alpha Fitness Club" className="aspect-square size-full object-cover" loading="lazy" />
         </motion.div>
         <div className="glow absolute top-8 -left-3 rounded-xl bg-primary px-5 py-4 text-primary-foreground sm:-left-8 luxe:rounded-sm">
           <div className="headline text-4xl">₹1000</div>
@@ -108,7 +108,7 @@ export function Programs() {
       <div className="mt-14 grid auto-rows-[260px] gap-4 md:grid-cols-4 md:auto-rows-[240px]">
         {PROGRAMS.map((p, i) => (
           <Reveal key={p.title} delay={(i % 3) * 0.08} className={cn("group relative overflow-hidden rounded-2xl luxe:rounded-sm", p.span)}>
-            <img src={`/images/${p.img}.jpg`} alt={p.title} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-110" />
+            <img src={`/images/${p.img}.webp`} alt={p.title} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-110" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/5 transition-opacity group-hover:opacity-90" />
             <div className="absolute inset-0 ring-1 ring-white/10 ring-inset transition-all group-hover:ring-primary/60 luxe:rounded-sm" />
             <span className="absolute top-5 left-5 font-mono text-xs text-white/60">0{i + 1}</span>

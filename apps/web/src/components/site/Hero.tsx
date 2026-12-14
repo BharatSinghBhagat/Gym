@@ -23,7 +23,11 @@ export function Hero() {
       <motion.div style={{ y: imgY }} className="absolute inset-0">
         <motion.img
           key={theme}
-          src={theme === "luxe" ? "/images/hero-alt.jpg" : "/images/hero.jpg"}
+          src={theme === "luxe" ? "/images/hero-alt.webp" : "/images/hero.webp"}
+          srcSet={theme === "luxe" ? "/images/hero-alt-960.webp 960w, /images/hero-alt.webp 1600w" : "/images/hero-960.webp 960w, /images/hero.webp 1920w"}
+          sizes="100vw"
+          fetchPriority="high"
+          decoding="async"
           alt="Alpha Fitness Club training floor under hexagon lights"
           initial={{ scale: 1.18, opacity: 0 }}
           animate={{ scale: 1.04, opacity: 1 }}

@@ -13,7 +13,7 @@ export const brand = {
   whatsapp: "916395853998", // international format, no + or spaces
   address: "Lalpur, Nayak RTO Road, near Shivalik International School, Haldwani, Uttarakhand",
   city: "Haldwani",
-  owner: { name: "Karan", role: "Owner", photo: "/images/owner.jpg" },
+  owner: { name: "Karan", role: "Owner", photo: "/images/owner.webp" },
   upi: { id: "6395853998@ptyes", payee: "Karan Deep Singh", qr: "/images/upi-qr.png" },
   hours: [
     { days: "Monday – Saturday", time: "5:00 AM – 11:00 PM" },

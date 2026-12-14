@@ -41,7 +41,7 @@ export function Gallery() {
                 className="group relative block w-full overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-primary luxe:rounded-sm"
                 aria-label={`Open photo: ${g.alt}`}
               >
-                <img src={`/images/${g.src}.jpg`} alt={g.alt} loading="lazy" className={cn("w-full object-cover transition-transform duration-700 group-hover:scale-105", g.tall ? "aspect-[3/4]" : "aspect-[4/3]")} />
+                <img src={`/images/${g.src}-sm.webp`} alt={g.alt} loading="lazy" decoding="async" className={cn("w-full object-cover transition-transform duration-700 group-hover:scale-105", g.tall ? "aspect-[3/4]" : "aspect-[4/3]")} />
                 <span className="absolute inset-0 bg-primary/0 mix-blend-multiply transition-colors duration-500 group-hover:bg-primary/25" />
               </button>
             </Reveal>
@@ -67,7 +67,7 @@ export function Gallery() {
               key={idx}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              src={`/images/${GALLERY[idx].src}.jpg`}
+              src={`/images/${GALLERY[idx].src}.webp`}
               alt={GALLERY[idx].alt}
               className="max-h-[82vh] max-w-full rounded-lg object-contain"
               onClick={(e) => e.stopPropagation()}
@@ -119,7 +119,7 @@ export function Testimonials() {
 export function CtaBand() {
   return (
     <section className="relative isolate overflow-hidden">
-      <img src="/images/cta.jpg" alt="" aria-hidden className="absolute inset-0 -z-10 size-full object-cover" loading="lazy" />
+      <img src="/images/cta.webp" alt="" aria-hidden className="absolute inset-0 -z-10 size-full object-cover" loading="lazy" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/95 via-black/80 to-black/40" />
       <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-4 py-24 sm:px-6 md:flex-row md:items-center md:justify-between md:py-32">
         <Reveal>

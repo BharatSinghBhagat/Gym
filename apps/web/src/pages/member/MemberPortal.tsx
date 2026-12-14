@@ -86,7 +86,7 @@ export default function MemberPortal() {
       <h1 className="headline mt-2 text-4xl sm:text-5xl">Hey {m.name.split(" ")[0]} 👋</h1>
 
       <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative mt-6 overflow-hidden rounded-3xl border border-primary/30 text-white luxe:rounded-md">
-        <img src="/images/g-2.jpg" alt="" aria-hidden className="absolute inset-0 size-full object-cover" />
+        <img src="/images/g-2.webp" alt="" aria-hidden className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-br from-black/95 via-black/85 to-black/60" />
         <div className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
           <div className="flex-1">
