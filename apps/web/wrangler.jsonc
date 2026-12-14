@@ -1,0 +1,11 @@
+// Cloudflare Workers static-assets config for the website (free plan).
+// "single-page-application": unknown paths like /login or /owner/members serve index.html,
+// so the React router handles them (replaces the old public/_redirects rule).
+{
+  "name": "alphafitnessclub",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

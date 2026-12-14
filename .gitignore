@@ -13,3 +13,4 @@ assets/
 # Demo build output and local data
 tools/demo/web-dist/
 tools/demo/.data/
+.wrangler/
