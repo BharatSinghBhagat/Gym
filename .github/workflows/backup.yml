@@ -73,6 +73,8 @@ jobs:
           rclone copy "$FILE.sha256" "$D/daily"
           # First backup of each month is also kept for a year.
           if [ "$(TZ=Asia/Kolkata date +%d)" = "01" ]; then rclone copy "$FILE" "$D/monthly"; rclone copy "$FILE.sha256" "$D/monthly"; fi
+          # Make sure both folders exist (the monthly one doesn't until the 1st of a month) before pruning.
+          rclone mkdir "$D/daily"; rclone mkdir "$D/monthly"
           rclone delete "$D/daily" --min-age 31d
           rclone delete "$D/monthly" --min-age 370d
           rclone lsl "$D/daily" | tail -3
