@@ -17,7 +17,8 @@ import { GymsController, GymsService } from './gyms/gyms.controller.js';
 import { DashboardController, DashboardService, MeController, MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { MyPaymentsController, PaymentsController } from './payments/payments.controller.js';
-import { PaymentsService } from './payments/payments.service.js';
+import { PaymentsService, ProofPruneJob } from './payments/payments.service.js';
+import { ScheduleModule } from '@nestjs/schedule';
 import { PlansController, PlansService } from './plans/plans.controller.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -55,6 +56,8 @@ class HealthController {
     }),
     // Global default; stricter limits on auth routes via @Throttle()
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
+    // Scheduled jobs (daily screenshot pruning). Off in tests so no timers run there.
+    ...(process.env.NODE_ENV === 'test' ? [] : [ScheduleModule.forRoot()]),
   ],
   controllers: [HealthController, AuthController, GymsController, PlansController, MembersController, MeController, DashboardController, PaymentsController, MyPaymentsController],
   providers: [
@@ -66,6 +69,7 @@ class HealthController {
     MembersService,
     DashboardService,
     PaymentsService,
+    ProofPruneJob,
     { provide: TokenVerifier, useClass: FirebaseTokenVerifier },
     // Order matters: rate limit → authenticate → resolve tenant/role
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -26,6 +26,9 @@ services:
       # Google email(s) allowed to create the gym workspace (comma-separated). Unset in production → nobody can.
       - key: OWNER_EMAILS
         sync: false
+      # Delete screenshots of reviewed payments older than this many days (payment records stay).
+      - key: PROOF_RETENTION_DAYS
+        value: "180"
       - key: FIREBASE_PROJECT_ID
         value: alpha-fitness-club-f246d
       - key: CORS_ORIGINS

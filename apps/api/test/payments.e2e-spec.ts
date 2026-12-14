@@ -196,3 +196,35 @@ describe('member submits a UPI screenshot', () => {
     await api().post('/api/me/payments').set(as(MEMBER, gymA)).send({ amount: 1000, paidAt: today, proof: PROOF }).expect(409);
   });
 });
+
+describe('old screenshots are pruned (free-tier storage)', () => {
+  it('deletes proofs of reviewed payments older than the retention window, keeps pending and recent ones', async () => {
+    const { PaymentsService } = await import('../src/payments/payments.service.js');
+    // Inserted directly (the member submit endpoint is rate-limited per IP and this file already used it a lot).
+    const make = async (status: 'Approved' | 'Pending', ageDays: number) => {
+      const { rows } = await pg.query<{ id: string }>(
+        `insert into payments (gym_id, member_id, amount, method, paid_at, source, status, created_at)
+         values ($1, $2, 1000, 'UPI', current_date, 'member', $3, now() - ($4 || ' days')::interval) returning id`,
+        [gymA, otherMemberA, status, String(ageDays)],
+      );
+      await pg.query(`insert into payment_proofs (payment_id, gym_id, mime_type, size_bytes, data) values ($1, $2, 'image/png', $3, $4)`, [rows[0].id, gymA, png.length, png]);
+      return rows[0].id;
+    };
+    const oldApproved = await make('Approved', 200);
+    const oldPending = await make('Pending', 200);
+    const recentApproved = await make('Approved', 10);
+
+    const r = await app.get(PaymentsService).pruneOldProofs();
+    expect(r).toMatchObject({ deleted: 1, gyms: 1, olderThanDays: 180 });
+
+    const old = (await api().get(`/api/payments/${oldApproved}`).set(as(OWNER_A)).expect(200)).body;
+    expect(old).toMatchObject({ status: 'Approved', amount: 1000, hasProof: false });
+    await api().get(`/api/payments/${oldApproved}/proof`).set(as(OWNER_A)).expect(404);
+    await api().get(`/api/payments/${oldPending}/proof`).set(as(OWNER_A)).expect(200);
+    await api().get(`/api/payments/${recentApproved}/proof`).set(as(OWNER_A)).expect(200);
+
+    const audit = await pg.query<{ after: { count: number } }>(`select after from audit_logs where action = 'payment_proofs.pruned' and gym_id = $1`, [gymA]);
+    expect(audit.rows.map((x) => x.after.count)).toEqual([1]);
+    expect((await app.get(PaymentsService).pruneOldProofs()).deleted).toBe(0); // idempotent
+  });
+});

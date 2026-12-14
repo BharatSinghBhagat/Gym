@@ -17,7 +17,11 @@ export function configureApp(app: INestApplication) {
   app.enableShutdownHooks();
 }
 
+/** API docs are public only outside production, unless SWAGGER_ENABLED=true. */
+export const swaggerEnabled = (env: NodeJS.ProcessEnv = process.env) => env.NODE_ENV !== 'production' || env.SWAGGER_ENABLED === 'true';
+
 export function setupSwagger(app: INestApplication) {
+  if (!swaggerEnabled()) return;
   const config = new DocumentBuilder()
     .setTitle('Alpha Fitness Club API')
     .setDescription('Gym management API — auth, gym workspace, plans, members, memberships, manual payments. Send a Firebase ID token as Bearer.')

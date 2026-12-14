@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -382,6 +383,32 @@ export class PaymentsService {
     return this.detail(t, id);
   }
 
+  /**
+   * Deletes screenshots of reviewed (Approved / Rejected) payments older than PROOF_RETENTION_DAYS (default 180),
+   * keeping the payment rows. Pending payments always keep their screenshot. One SQL statement:
+   * delete + one audit row per affected gym. Keeps the free 0.5 GB database from filling up.
+   */
+  async pruneOldProofs(now = new Date()) {
+    const days = Math.max(1, Number(process.env.PROOF_RETENTION_DAYS ?? 180) || 180);
+    const cutoff = new Date(now.getTime() - days * 86_400_000);
+    const [r] = rows<{ total: number; gyms: number }>(
+      await this.db.execute(sql`
+        with del as (
+          delete from payment_proofs pp using payments p
+          where p.id = pp.payment_id and p.status <> 'Pending' and p.created_at < ${cutoff.toISOString()}
+          returning pp.gym_id
+        ),
+        counts as (select gym_id, count(*)::int as n from del group by gym_id),
+        audit as (
+          insert into audit_logs (gym_id, actor_user_id, action, entity_type, after)
+          select gym_id, null, 'payment_proofs.pruned', 'payment_proof', jsonb_build_object('count', n, 'olderThanDays', ${days}::int)
+          from counts returning gym_id
+        )
+        select coalesce(sum(n), 0)::int as total, count(*)::int as gyms from counts`),
+    );
+    return { deleted: Number(r?.total ?? 0), gyms: Number(r?.gyms ?? 0), olderThanDays: days };
+  }
+
   /** Revenue figures for the dashboard — Approved payments only, by payment date (gym-local). */
   async revenue(t: Tenant) {
     const today = todayIn(t.timezone);
@@ -408,5 +435,22 @@ export class PaymentsService {
       return { month, amount: monthly.find((x) => x.month === month)?.amount ?? 0 };
     });
     return { ...r, monthly: series };
+  }
+}
+
+/** Daily at 03:30 India time. Registered only when ScheduleModule is loaded (not in tests). */
+@Injectable()
+export class ProofPruneJob {
+  private readonly log = new Logger('ProofPruneJob');
+  constructor(private readonly payments: PaymentsService) {}
+
+  @Cron('30 3 * * *', { name: 'prune-payment-proofs', timeZone: 'Asia/Kolkata' })
+  async run() {
+    try {
+      const r = await this.payments.pruneOldProofs();
+      this.log.log(`Deleted ${r.deleted} payment screenshot(s) older than ${r.olderThanDays} days across ${r.gyms} gym(s)`);
+    } catch (e) {
+      this.log.error(`Pruning payment screenshots failed: ${(e as Error).message}`);
+    }
   }
 }
