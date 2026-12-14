@@ -1,7 +1,8 @@
 # Nightly encrypted backup of the Neon database to Google Drive (free: ~1–2 GitHub Actions minutes a night).
 # Secrets (GitHub → repo Settings → Secrets and variables → Actions):
 #   BACKUP_DATABASE_URL  Neon DIRECT connection string (DATABASE_URL_UNPOOLED, no "-pooler")
-#   BACKUP_PASSPHRASE    password the backups are encrypted with — keep a copy somewhere safe, without it backups can't be opened
+#   BACKUP_PASSPHRASE    OPTIONAL. If set, backups are encrypted with it (keep a copy — without it they can't be opened).
+#                        If not set, backups are stored unencrypted, protected only by your Google account.
 #   RCLONE_CONFIG_B64    base64 of an rclone.conf with a Google Drive remote called "gdrive"
 # Restore: tools/backup/README.md
 name: Nightly database backup
@@ -33,14 +34,13 @@ jobs:
           /usr/lib/postgresql/18/bin/pg_dump --version
           rclone version | head -1
 
-      - name: Dump, check, encrypt
+      - name: Dump, check, (optionally) encrypt
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::BACKUP_DATABASE_URL secret is missing"; exit 1; }
-          test -n "$BACKUP_PASSPHRASE" || { echo "::error::BACKUP_PASSPHRASE secret is missing"; exit 1; }
           stamp=$(TZ=Asia/Kolkata date +%Y-%m-%d_%H%M)
           f="alpha-fitness-$stamp.dump"
           PG=/usr/lib/postgresql/18/bin
@@ -49,11 +49,16 @@ jobs:
           $PG/pg_restore --list "$f" > toc.txt
           for t in gyms members memberships payments; do grep -q "TABLE DATA public $t " toc.txt || { echo "::error::table $t missing from dump"; exit 1; }; done
           echo "Dump: $(du -h "$f" | cut -f1), $(grep -c 'TABLE DATA' toc.txt) tables"
-          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
-            --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
-          sha256sum "$f.gpg" > "$f.gpg.sha256"
-          shred -u "$f" toc.txt
-          echo "FILE=$f.gpg" >> "$GITHUB_ENV"
+          if [ -n "$BACKUP_PASSPHRASE" ]; then
+            printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
+            shred -u "$f"; out="$f.gpg"; echo "Encrypted with BACKUP_PASSPHRASE"
+          else
+            out="$f"; echo "::notice::No BACKUP_PASSPHRASE set: backup is NOT encrypted (protected by the Google account only)"
+          fi
+          sha256sum "$out" > "$out.sha256"
+          shred -u toc.txt
+          echo "FILE=$out" >> "$GITHUB_ENV"
 
       - name: Upload to Google Drive and prune old copies
         env:
