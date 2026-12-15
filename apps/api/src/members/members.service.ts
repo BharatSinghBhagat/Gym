@@ -38,6 +38,8 @@ export const createMemberSchema = z.object({
 
 export const updateMemberSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
+  /** WhatsApp number — owner only (the member's /me/profile schema has no phone field). Used for invites and reminders. */
+  phone: mobile.optional(),
   email: z.email().nullish(),
   notes: z.string().trim().max(500).nullish(),
   whatsappOptIn: z.boolean().optional(),
@@ -295,6 +297,20 @@ export class MembersService {
   }
 
   async update(t: Tenant, id: string, input: z.infer<typeof updateMemberSchema>, source: 'owner_recorded' | 'member_self' = 'owner_recorded') {
+    // Defence in depth: only the owner may change the WhatsApp number, whatever the caller passes.
+    if (source !== 'owner_recorded' && 'phone' in input) {
+      const { phone: _ignored, ...rest } = input;
+      input = rest;
+    }
+    try {
+      return await this.updateTx(t, id, input, source);
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ConflictException('Another member already has this WhatsApp number');
+      throw e;
+    }
+  }
+
+  private async updateTx(t: Tenant, id: string, input: z.infer<typeof updateMemberSchema>, source: 'owner_recorded' | 'member_self') {
     return this.db.transaction(async (txRaw) => {
       const tx = txRaw as unknown as Db;
       const before = await this.getMember(t, id, tx);

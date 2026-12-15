@@ -83,7 +83,7 @@ export function useCreateMember() {
 export function useUpdateMember() {
   const inv = useInvalidate()
   return useMutation({
-    mutationFn: ({ id, ...b }: { id: string; name?: string; email?: string | null; notes?: string | null; whatsappOptIn?: boolean }) =>
+    mutationFn: ({ id, ...b }: { id: string; name?: string; phone?: string; email?: string | null; notes?: string | null; whatsappOptIn?: boolean }) =>
       api(`/members/${id}`, { method: "PATCH", json: b }),
     onSuccess: () => inv("members", "member"),
   })

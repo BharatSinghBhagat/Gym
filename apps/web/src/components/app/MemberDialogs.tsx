@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError } from "@/lib/api"
+import { cn } from "@/lib/utils"
 import { daysBetween, fmtDate, fmtDateTime, shiftDays } from "@/lib/dates"
 import { initials, inr } from "@/lib/format"
 import { useCreateMember, useGym, useMember, usePayments, usePlans, useRenew, useSetMemberStatus, useUpdateMember, type MembershipInput } from "@/lib/queries"
@@ -207,18 +208,28 @@ export function EditMemberDialog({ memberId, onOpenChange }: { memberId?: string
   const [email, setEmail] = useState("")
   const [notes, setNotes] = useState("")
   const [optIn, setOptIn] = useState(false)
-  useEffect(() => { if (m) { setName(m.name); setEmail(m.email ?? ""); setNotes(m.notes ?? ""); setOptIn(m.whatsappOptIn) } }, [m?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [phone, setPhone] = useState("")
+  useEffect(() => { if (m) { setName(m.name); setEmail(m.email ?? ""); setNotes(m.notes ?? ""); setOptIn(m.whatsappOptIn); setPhone(m.phone.replace(/^\+91/, "")) } }, [m?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const phoneOk = /^[6-9]\d{9}$/.test(phone)
+  const phoneChanged = !!m && `+91${phone}` !== m.phone
   return (
     <Dialog open={!!memberId} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="headline text-2xl">Edit member</DialogTitle>
-          <DialogDescription>The mobile number is their login, so it can't be changed here.</DialogDescription>
+          <DialogDescription>Only you (the owner) can change these details. Members can't change their WhatsApp number.</DialogDescription>
         </DialogHeader>
         {!m ? <Skeleton className="h-64" /> : (
           <div className="grid gap-4">
             <div className="grid gap-2"><Label htmlFor="em-n">Full name</Label><Input id="em-n" className="h-10" value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="grid gap-2"><Label>Mobile</Label><Input className="h-10" value={displayPhone(m.phone)} disabled /></div>
+            <div className="grid gap-2">
+              <Label htmlFor="em-p">WhatsApp number</Label>
+              <div className="flex h-10 items-center rounded-lg border border-input bg-input/20 focus-within:ring-3 focus-within:ring-ring/50 luxe:rounded-sm">
+                <span className="border-r border-border px-3 text-sm text-muted-foreground">+91</span>
+                <input id="em-p" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} className="h-full flex-1 bg-transparent px-3 text-sm outline-none" aria-invalid={!phoneOk} />
+              </div>
+              <p className={cn("text-xs", phoneOk ? "text-muted-foreground" : "text-destructive")}>{phoneOk ? "Used for app invites and WhatsApp reminders. Changing it doesn't affect their Google login." : "Enter a valid 10-digit number"}</p>
+            </div>
             <div className="grid gap-2"><Label htmlFor="em-e">Email</Label><Input id="em-e" type="email" className="h-10" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
             <div className="grid gap-2"><Label htmlFor="em-no">Notes</Label><Textarea id="em-no" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Injuries, preferences…" /></div>
             <div className="flex items-center justify-between rounded-lg border border-border p-3 luxe:rounded-sm">
@@ -231,10 +242,10 @@ export function EditMemberDialog({ memberId, onOpenChange }: { memberId?: string
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
             className="font-semibold"
-            disabled={!m || name.trim().length < 2 || update.isPending}
+            disabled={!m || name.trim().length < 2 || !phoneOk || update.isPending}
             onClick={async () => {
               try {
-                await update.mutateAsync({ id: m!.id, name: name.trim(), email: email || null, notes: notes || null, whatsappOptIn: optIn })
+                await update.mutateAsync({ id: m!.id, name: name.trim(), email: email || null, notes: notes || null, whatsappOptIn: optIn, ...(phoneChanged ? { phone } : {}) })
                 toast.success("Member updated")
                 onOpenChange(false)
               } catch (e) {

@@ -245,3 +245,24 @@ describe('member grid (server-side search / filter / sort / paginate)', () => {
     expect(b.body.activeMemberships).toBe(1);
   });
 });
+
+// Last: creates an extra member, so it must run after the count-based grid tests.
+describe('WhatsApp number (owner-only)', () => {
+  it('only the owner can change the WhatsApp number; duplicates are refused', async () => {
+    // member tries to change their own number → ignored
+    await api().patch('/api/me/profile').set(as(MEMBER, gymA)).send({ phone: '9000000099' }).expect(200);
+    let d = await api().get(`/api/members/${memberA}`).set(as(OWNER_A)).expect(200);
+    expect(d.body.phone).toBe(`+91${MEMBER_PHONE}`);
+    // owner changes it (any format) and back
+    await api().patch(`/api/members/${memberA}`).set(as(OWNER_A)).send({ phone: '+91 90000 00099' }).expect(200);
+    d = await api().get(`/api/members/${memberA}`).set(as(OWNER_A)).expect(200);
+    expect(d.body.phone).toBe('+919000000099');
+    await api().patch(`/api/members/${memberA}`).set(as(OWNER_A)).send({ phone: 'abc' }).expect(400);
+    // member login is unaffected by the number change
+    await api().get('/api/me/membership').set(as(MEMBER, gymA)).expect(200);
+    await api().patch(`/api/members/${memberA}`).set(as(OWNER_A)).send({ phone: MEMBER_PHONE }).expect(200);
+    // duplicate within the gym
+    const other = (await api().post('/api/members').set(as(OWNER_A)).send({ name: 'Dup Check', phone: '9000000098' }).expect(201)).body;
+    await api().patch(`/api/members/${other.id}`).set(as(OWNER_A)).send({ phone: MEMBER_PHONE }).expect(409);
+  });
+});
