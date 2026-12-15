@@ -69,7 +69,7 @@ export function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (name.trim().length < 2) return setErr("Please enter the member's full name.")
-    if (!/^[6-9]\d{9}$/.test(phone)) return setErr("Enter a valid 10-digit Indian mobile number.")
+    if (!/^[6-9]\d{9}$/.test(phone)) return setErr("Enter a valid 10-digit WhatsApp number.")
     if (assign && !renewal.planId) return setErr("Choose a plan, or turn off “Assign a plan now”.")
     try {
       const m = await create.mutateAsync({ name: name.trim(), phone, email: email || null, whatsappOptIn: optIn, membership: assign ? renewal : undefined })
@@ -101,8 +101,9 @@ export function AddMemberDialog({ open, onOpenChange }: { open: boolean; onOpenC
               <Input id="am-name" value={name} onChange={(e) => setName(e.target.value)} className="h-10" autoFocus />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="am-phone">Mobile number</Label>
+              <Label htmlFor="am-phone">WhatsApp number</Label>
               <Input id="am-phone" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "")); setErr(undefined) }} className="h-10" placeholder="10 digits" />
+              <p className="text-xs text-muted-foreground">Their app invite is sent here, so check it's right.</p>
             </div>
           </div>
           <div className="grid gap-2">
@@ -290,7 +291,7 @@ export function MemberSheet({ memberId, tab = "overview", onOpenChange, onAction
   memberId?: string
   tab?: string
   onOpenChange: (o: boolean) => void
-  onAction: (a: "renew" | "edit" | "deactivate" | "invite", m: MemberDetail) => void
+  onAction: (a: "renew" | "edit" | "deactivate" | "invite" | "resetLogin", m: MemberDetail) => void
 }) {
   const { data: m, isLoading } = useMember(memberId)
   const [t, setT] = useState(tab)
@@ -323,6 +324,7 @@ export function MemberSheet({ memberId, tab = "overview", onOpenChange, onAction
                 <Button size="sm" className="h-9" onClick={() => onAction("renew", m)}><CalendarPlus /> Renew</Button>
                 <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("edit", m)}><Pencil /> Edit</Button>
                 {!m.linked && m.status !== "Deactivated" && <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("invite", m)}><KeyRound /> {m.inviteExpiresAt ? "Resend invite" : "Send app invite"}</Button>}
+                {m.linked && m.status !== "Deactivated" && <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("resetLogin", m)}><KeyRound /> Reset app login</Button>}
                 <Button size="sm" variant="outline" className="h-9" onClick={() => onAction("deactivate", m)}><UserX /> {m.status === "Deactivated" ? "Reactivate" : "Deactivate"}</Button>
               </div>
             </SheetHeader>

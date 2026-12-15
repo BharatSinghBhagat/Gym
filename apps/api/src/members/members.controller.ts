@@ -61,6 +61,13 @@ export class MembersController {
     return this.invites.issue(t, id);
   }
 
+  /** Disconnect the member's current Google login and issue a new invite (plain code returned once). */
+  @Post(':id/reset-login')
+  @HttpCode(200)
+  resetLogin(@CurrentTenant() t: Tenant, @Param('id', { schema: uuidParam }) id: string) {
+    return this.invites.resetLogin(t, id);
+  }
+
   @Get(':id/memberships')
   memberships(@CurrentTenant() t: Tenant, @Param('id', { schema: uuidParam }) id: string) {
     return this.members.listMemberships(t, id);

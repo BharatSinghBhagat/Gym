@@ -168,6 +168,10 @@ export function useIssueInvite() {
   const inv = useInvalidate()
   return useMutation({ mutationFn: (memberId: string) => api<Invite>(`/members/${memberId}/invite`, { method: "POST" }), onSuccess: () => inv("member") })
 }
+export function useResetLogin() {
+  const inv = useInvalidate()
+  return useMutation({ mutationFn: (memberId: string) => api<Invite>(`/members/${memberId}/reset-login`, { method: "POST" }), onSuccess: () => inv("members", "member") })
+}
 export function useClaimInvite() {
   return useMutation({ mutationFn: (code: string) => api<{ gym: { id: string; name: string }; memberName: string; me: Me }>("/auth/claim-invite", { method: "POST", json: { code } }) })
 }

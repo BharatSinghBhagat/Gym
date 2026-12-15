@@ -38,6 +38,26 @@ export class InvitesService {
     return { code: pretty(code), expiresAt: expiresAt.toISOString() };
   }
 
+  /**
+   * Owner disconnects a member's Google login (lost account, wrong person used the link…) and gets a
+   * fresh invite in the same transaction. History and payments stay; the old login loses access at once.
+   */
+  async resetLogin(t: Tenant, memberId: string) {
+    return this.db.transaction(async (txRaw) => {
+      const tx = txRaw as unknown as Db;
+      const [m] = await tx.select().from(members).where(and(eq(members.gymId, t.gymId), eq(members.id, memberId))).for('update');
+      if (!m) throw new NotFoundException('Member not found');
+      if (!m.userId) throw new BadRequestException("This member hasn't signed in yet — just send them an app invite");
+      if (m.status === 'Deactivated') throw new BadRequestException('Reactivate this member first');
+      const oldUserId = m.userId;
+      await tx.update(members).set({ userId: null, status: 'Invited', updatedAt: new Date() }).where(eq(members.id, m.id));
+      // Remove the old login's member access to this gym (never touches an owner row).
+      await tx.delete(gymUsers).where(and(eq(gymUsers.gymId, t.gymId), eq(gymUsers.userId, oldUserId), eq(gymUsers.role, 'member')));
+      await this.audit.record({ gymId: t.gymId, actorUserId: t.userId, action: 'member.login_reset', entityType: 'member', entityId: m.id, before: { userId: oldUserId } }, tx);
+      return this.issue(t, m.id, tx);
+    });
+  }
+
   /** Links the signed-in user to the member record behind a valid code. */
   async claim(user: User, rawCode: string) {
     const code = normalizeCode(rawCode);

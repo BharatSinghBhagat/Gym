@@ -95,9 +95,27 @@ describe('Google sign-in with invite codes', () => {
     await api().post(`/api/members/${memberId}/invite`).set(as(OWNER)).expect(409);
   });
 
+  it('owner can reset a member login: old Google account loses access, a new one links with the new code', async () => {
+    await api().post(`/api/members/${memberId}/reset-login`).set(as(OWNER_B)).expect(404); // other gym
+    await api().post(`/api/members/${memberId}/reset-login`).set(as(GOOGLE_MEMBER)).expect(403); // members can't
+    const fresh = (await api().post(`/api/members/${memberId}/reset-login`).set(as(OWNER)).expect(200)).body;
+    expect(fresh.code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    await api().get('/api/me/membership').set(as(GOOGLE_MEMBER)).expect(403);
+    expect((await api().get('/api/me').set(as(GOOGLE_MEMBER)).expect(200)).body.gyms).toEqual([]);
+    const detail = (await api().get(`/api/members/${memberId}`).set(as(OWNER)).expect(200)).body;
+    expect(detail).toMatchObject({ linked: false, status: 'Invited' });
+    expect(detail.inviteExpiresAt).toBeTruthy();
+    await api().post('/api/auth/claim-invite').set(as(GOOGLE_OTHER)).send({ code: fresh.code }).expect(200);
+    expect((await api().get('/api/me/membership').set(as(GOOGLE_OTHER)).expect(200)).body.member.id).toBe(memberId);
+    // not linked → reset is refused (use "send invite" instead)
+    const lone = (await api().post('/api/members').set(as(OWNER)).send({ name: 'Lone', phone: '9876500009' }).expect(201)).body;
+    await api().post(`/api/members/${lone.id}/reset-login`).set(as(OWNER)).expect(400);
+  });
+
   it('one Google account links to only one member per gym', async () => {
     const second = (await api().post('/api/members').set(as(OWNER)).send({ name: 'Second', phone: '9876500002' }).expect(201)).body;
-    await api().post('/api/auth/claim-invite').set(as(GOOGLE_MEMBER)).send({ code: second.invite.code }).expect(409);
+    // GOOGLE_OTHER is linked to the first member since the reset test above
+    await api().post('/api/auth/claim-invite').set(as(GOOGLE_OTHER)).send({ code: second.invite.code }).expect(409);
   });
 
   it('expired codes do not work', async () => {

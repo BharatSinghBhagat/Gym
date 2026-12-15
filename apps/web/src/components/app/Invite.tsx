@@ -1,4 +1,4 @@
-import { Check, Copy, KeyRound, Loader2 } from "lucide-react"
+import { Check, Copy, KeyRound, Loader2, RotateCcw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { WhatsAppIcon } from "@/components/shared/SocialIcons"
 import { Button } from "@/components/ui/button"
@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { brand } from "@/config/brand"
 import { ApiError } from "@/lib/api"
 import { fmtDate } from "@/lib/dates"
-import { useIssueInvite } from "@/lib/queries"
+import { useIssueInvite, useResetLogin } from "@/lib/queries"
 import type { Invite } from "@/lib/types"
 
 export const joinLink = (code: string) => `${window.location.origin}/join?code=${encodeURIComponent(code)}`
@@ -54,6 +54,39 @@ export function InviteDialog({ member, onOpenChange }: { member?: { id: string; 
           : err ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</p>
           : <div className="grid h-40 place-items-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>}
         <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Done</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Owner disconnects a member's current Google login (lost account / wrong person) and sends a fresh invite. */
+export function ResetLoginDialog({ member, onOpenChange }: { member?: { id: string; name: string; phone: string }; onOpenChange: (o: boolean) => void }) {
+  const reset = useResetLogin()
+  const [invite, setInvite] = useState<Invite>()
+  const [err, setErr] = useState<string>()
+  useEffect(() => { setInvite(undefined); setErr(undefined) }, [member?.id])
+  const go = async () => {
+    if (!member) return
+    setErr(undefined)
+    try { setInvite(await reset.mutateAsync(member.id)) } catch (e) { setErr(e instanceof ApiError ? e.message : "Couldn't reset the login") }
+  }
+  return (
+    <Dialog open={!!member} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="headline text-2xl">{invite ? "Login reset ✓" : "Reset app login"}</DialogTitle>
+          <DialogDescription>
+            {invite ? `Send ${member?.name} the new invite. They sign in with the Google account they want to use.`
+              : `${member?.name}'s current Google account will be signed out of their membership right away. Their plan, history and payments stay as they are.`}
+          </DialogDescription>
+        </DialogHeader>
+        {invite && member ? <InviteShare name={member.name} phone={member.phone} invite={invite} />
+          : <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">Use this when a member lost their Google account, wants to switch accounts, or someone else used their invite link.</p>}
+        {err && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</p>}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{invite ? "Done" : "Cancel"}</Button>
+          {!invite && <Button variant="destructive" disabled={reset.isPending} onClick={go}>{reset.isPending ? <Loader2 className="animate-spin" /> : <RotateCcw />} Reset & create new invite</Button>}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
